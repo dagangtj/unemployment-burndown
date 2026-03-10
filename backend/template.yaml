@@ -891,7 +891,7 @@ Resources:
         Api:
           Type: Api
           Properties:
-            Path: /plaid/budget
+            Path: /api/plaid/budget
             Method: get
 
   PlaidWebhookFunction:
