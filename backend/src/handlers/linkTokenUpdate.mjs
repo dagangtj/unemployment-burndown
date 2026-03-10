@@ -62,7 +62,11 @@ export async function handler(event) {
       log.warn({ err: error }, 'budget exceeded during update link token creation')
       return err(429, error.message)
     }
-    log.error({ err: error, plaidError: error.response?.data }, 'update link token creation failed')
-    return err(500, 'Failed to create update link token')
+    const plaidError = error.response?.data
+    log.error({ err: error, plaidError }, 'update link token creation failed')
+    const detail = plaidError
+      ? `Plaid error: ${plaidError.error_code} — ${plaidError.error_message}`
+      : (error.message || 'Failed to create update link token')
+    return err(plaidError ? 400 : 500, detail)
   }
 }

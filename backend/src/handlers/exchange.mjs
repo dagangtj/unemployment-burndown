@@ -138,7 +138,11 @@ export async function handler(event) {
     })
   } catch (error) {
     const log = createRequestLogger('exchange', event)
-    log.error({ err: error, plaidError: error.response?.data }, 'token exchange failed')
-    return err(500, 'An internal error occurred')
+    const plaidError = error.response?.data
+    log.error({ err: error, plaidError }, 'token exchange failed')
+    const detail = plaidError
+      ? `Plaid error: ${plaidError.error_code} — ${plaidError.error_message}`
+      : (error.message || 'An internal error occurred')
+    return err(plaidError ? 400 : 500, detail)
   }
 }
