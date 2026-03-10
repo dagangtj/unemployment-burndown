@@ -17,6 +17,7 @@ import InvestmentsPanel from '../components/finances/InvestmentsPanel'
 import SubscriptionsPanel from '../components/finances/SubscriptionsPanel'
 import CreditCardsPanel from '../components/finances/CreditCardsPanel'
 import HealthInsurancePanel from '../components/finances/HealthInsurancePanel'
+import SeverancePanel from '../components/finances/SeverancePanel'
 import WhatIfPanel from '../components/scenarios/WhatIfPanel'
 import ConnectedAccountsPanel from '../components/plaid/ConnectedAccountsPanel'
 import ConnectedBrokeragesPanel from '../components/snaptrade/ConnectedBrokeragesPanel'
@@ -71,6 +72,10 @@ export default function BurndownPage({
   // Health insurance
   healthInsurance,
   onHealthInsuranceChange,
+  // Severance
+  severance,
+  onSeveranceChange,
+  baseRunwayMonths,
   // Advertising
   advertisingRevenue,
   onAdvertisingRevenueChange,
@@ -175,6 +180,15 @@ export default function BurndownPage({
           <HealthInsurancePanel items={healthInsurance} onChange={onHealthInsuranceChange} people={people} expenses={expenses} />
         </SectionCard>
       )}
+
+      <SectionCard id="sec-severance" title="Severance Package" className="scroll-mt-20">
+        <SeverancePanel
+          value={severance}
+          onChange={onSeveranceChange}
+          baseRunwayMonths={baseRunwayMonths}
+          withRunwayMonths={current.totalRunwayMonths}
+        />
+      </SectionCard>
 
       {viewSettings.sections.whatif && (
         <SectionCard id="sec-whatif" title="What-If Scenarios" className="scroll-mt-20">

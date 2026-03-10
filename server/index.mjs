@@ -743,6 +743,36 @@ app.get('/api/org', orgMiddleware, (req, res) => {
   res.json(response)
 })
 
+// DELETE /api/org/members/:userId
+app.delete('/api/org/members/:userId', orgMiddleware, (req, res) => {
+  if (req.user.orgRole !== 'owner') {
+    return res.status(403).json({ error: 'Only household owners can remove members' })
+  }
+
+  const targetUserId = req.params.userId
+  if (targetUserId === req.user.sub) {
+    return res.status(400).json({ error: 'You cannot remove yourself from the household' })
+  }
+
+  const members = orgMembers.get(req.user.orgId) || []
+  const targetMember = members.find(m => m.userId === targetUserId)
+  if (!targetMember) return res.status(404).json({ error: 'Member not found' })
+
+  if (targetMember.role === 'owner') {
+    return res.status(403).json({ error: 'Cannot remove the household owner' })
+  }
+
+  orgMembers.set(req.user.orgId, members.filter(m => m.userId !== targetUserId))
+
+  const targetUser = users.get(targetUserId)
+  if (targetUser) {
+    targetUser.orgId = null
+    targetUser.orgRole = null
+  }
+
+  res.json({ message: 'Member removed' })
+})
+
 // POST /api/org/regenerate-code
 app.post('/api/org/regenerate-code', orgMiddleware, (req, res) => {
   if (req.user.orgRole !== 'owner') return res.status(403).json({ error: 'Only the owner can regenerate the join code' })

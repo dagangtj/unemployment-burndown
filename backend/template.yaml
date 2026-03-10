@@ -452,6 +452,23 @@ Resources:
             Path: /api/org/invites/{inviteId}
             Method: delete
 
+  OrgRemoveMemberFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/orgRemoveMember.handler
+      CodeUri: .
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref OrgMembersTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref UsersTable
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /api/org/members/{userId}
+            Method: delete
+
   InviteValidateFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -891,7 +908,7 @@ Resources:
         Api:
           Type: Api
           Properties:
-            Path: /plaid/budget
+            Path: /api/plaid/budget
             Method: get
 
   PlaidWebhookFunction:

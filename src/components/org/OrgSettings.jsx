@@ -138,6 +138,21 @@ export default function OrgSettings({ user, onClose }) {
     setInviteSending(false)
   }
 
+  async function handleRemoveMember(userId) {
+    try {
+      const res = await fetch(`${API_BASE}/api/org/members/${encodeURIComponent(userId)}`, {
+        method: 'DELETE',
+        headers: { ...authHeaders() },
+      })
+      const data = await safeJson(res)
+      if (!res.ok) throw new Error(data.error || 'Failed to remove member')
+      setOrg(prev => ({ ...prev, members: prev.members.filter(m => m.userId !== userId) }))
+      toast.success('Removed', 'Member has been removed from the household.')
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
   async function handleRevokeInvite(inviteId) {
     try {
       const res = await fetch(`${API_BASE}/api/org/invites/${inviteId}`, {
@@ -376,6 +391,15 @@ export default function OrgSettings({ user, onClose }) {
                       >
                         {m.role}
                       </span>
+                      {isOwner && m.userId !== user?.userId && m.role !== 'owner' && (
+                        <button
+                          onClick={() => handleRemoveMember(m.userId)}
+                          className="text-[10px] uppercase tracking-wide font-medium px-1.5 py-0.5 rounded hover:opacity-80"
+                          style={{ background: 'rgba(248,113,113,0.1)', color: 'var(--accent-red)' }}
+                        >
+                          Remove
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
