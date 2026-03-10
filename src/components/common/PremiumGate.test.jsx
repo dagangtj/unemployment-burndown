@@ -20,23 +20,22 @@ describe('PremiumGate', () => {
     expect(screen.getByText('Premium content')).toBeInTheDocument()
   })
 
-  it('shows default fallback for free users', () => {
+  it('shows children for free users (all users have full access)', () => {
     renderWithTier(
       <PremiumGate><span>Premium content</span></PremiumGate>,
       { tier: 'free' }
     )
-    expect(screen.queryByText('Premium content')).not.toBeInTheDocument()
-    expect(screen.getByText('Bank sync is a premium feature')).toBeInTheDocument()
+    expect(screen.getByText('Premium content')).toBeInTheDocument()
   })
 
-  it('shows custom fallback for free users', () => {
+  it('shows children regardless of tier (gating disabled)', () => {
     renderWithTier(
       <PremiumGate fallback={<span>Custom fallback</span>}>
         <span>Premium content</span>
       </PremiumGate>,
       { tier: 'free' }
     )
-    expect(screen.queryByText('Premium content')).not.toBeInTheDocument()
-    expect(screen.getByText('Custom fallback')).toBeInTheDocument()
+    expect(screen.getByText('Premium content')).toBeInTheDocument()
+    expect(screen.queryByText('Custom fallback')).not.toBeInTheDocument()
   })
 })
