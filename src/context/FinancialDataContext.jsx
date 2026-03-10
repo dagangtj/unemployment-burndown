@@ -307,8 +307,8 @@ export function FinancialDataProvider({ user, children }) {
   }
   const snapTrade = useSnapTrade({ onSyncComplete: handleSnapTradeSync })
   const isSuperAdmin = user?.isSuperAdmin
-  const tierGatedPlaid = (user?.tier === 'premium' || isSuperAdmin) ? plaid : null
-  const tierGatedSnapTrade = (user?.tier === 'premium' || isSuperAdmin) ? snapTrade : null
+  const tierGatedPlaid = plaid
+  const tierGatedSnapTrade = snapTrade
   const { membersByUserId } = useOrgMembers(user)
 
   // ---------------------------------------------------------------------------
