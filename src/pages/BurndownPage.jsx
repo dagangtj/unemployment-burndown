@@ -79,10 +79,6 @@ export default function BurndownPage({
   // Advertising
   advertisingRevenue,
   onAdvertisingRevenueChange,
-  // Severance
-  severance,
-  onSeveranceChange,
-  baseRunwayMonths,
   // What-if extras
   furloughDate,
   derivedStartDate,
