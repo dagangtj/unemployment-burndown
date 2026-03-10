@@ -23,7 +23,7 @@ export async function handler(event) {
       user:           { client_user_id: user.sub },
       client_name:    'Burndown Tracker',
       products:       [Products.Transactions],
-      transactions:   { days_requested: 1461 },
+      transactions:   { days_requested: 730 },
       country_codes:  [CountryCode.Us],
       language:       'en',
     }
