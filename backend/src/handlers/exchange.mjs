@@ -111,7 +111,7 @@ export async function handler(event) {
     // ── Update accounts cache so /plaid/accounts stays free ──
     // Merge the new item into any existing cached items for this org.
     try {
-      const existing = await readAccountsCache(userId)
+      const existing = await readAccountsCache(user.orgId)
       const otherItems = (existing?.items || []).filter(ci =>
         ci.itemId !== item_id && !staleCleaned.includes(ci.itemId)
       )
@@ -123,7 +123,7 @@ export async function handler(event) {
         lastSync:        new Date().toISOString(),
         accounts,
       }
-      await writeAccountsCache(userId, [...otherItems, newItem])
+      await writeAccountsCache(user.orgId, [...otherItems, newItem])
     } catch (cacheErr) {
       const log = createRequestLogger('exchange', event)
       log.warn({ err: cacheErr }, 'failed to update accounts cache after exchange')
