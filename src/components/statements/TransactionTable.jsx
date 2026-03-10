@@ -298,7 +298,7 @@ export default function TransactionTable({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 min-w-0">
       {/* Filter rows */}
       <div className="space-y-2">
         {/* Row 1: search + category + account */}
@@ -665,7 +665,8 @@ export default function TransactionTable({
                   <td className="px-3 py-2 tabular-nums whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
                     {txn.date ? new Date(txn.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'}
                   </td>
-                  <td className="px-3 py-2 truncate max-w-[200px]" style={{ color: 'var(--text-primary)' }}>
+                  <td className="px-3 py-2 overflow-hidden" style={{ color: 'var(--text-primary)' }}>
+                    <div className="truncate">
                     {txn.merchantName || txn.description || '—'}
                     {txn.pending && (
                       <span className="ml-1 text-[10px] italic" style={{ color: 'var(--text-muted)' }}>
@@ -716,6 +717,7 @@ export default function TransactionTable({
                         </span>
                       )
                     })()}
+                    </div>
                   </td>
                   <td className="px-3 py-2 relative">
                     {onTransactionOverride ? (
@@ -726,7 +728,7 @@ export default function TransactionTable({
                             setPayrollDropdownTxnId(null)
                             setCategoryDropdownTxnId(categoryDropdownTxnId === txn.id ? null : txn.id)
                           }}
-                          className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full cursor-pointer transition-opacity hover:opacity-80"
+                          className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full cursor-pointer transition-opacity hover:opacity-80 max-w-full overflow-hidden"
                           style={cat
                             ? { background: cat.color + '20', color: cat.color }
                             : { background: 'rgba(107,114,128,0.15)', color: 'var(--text-muted)' }
@@ -735,13 +737,13 @@ export default function TransactionTable({
                         >
                           {cat ? (
                             <>
-                              <span className="w-1.5 h-1.5 rounded-full" style={{ background: cat.color }} />
-                              {cat.label}
+                              <span className="w-1.5 h-1.5 flex-shrink-0 rounded-full" style={{ background: cat.color }} />
+                              <span className="truncate">{cat.label}</span>
                             </>
                           ) : (
                             <>
-                              <Tag size={10} strokeWidth={1.5} />
-                              <span>Uncategorized</span>
+                              <Tag size={10} strokeWidth={1.5} className="flex-shrink-0" />
+                              <span className="truncate">Uncategorized</span>
                             </>
                           )}
                         </button>
