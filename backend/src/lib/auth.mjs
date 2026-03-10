@@ -107,7 +107,7 @@ export function requirePremium(event) {
   const result = requireAuth(event)
   if (result.error) return result
 
-  if (result.user.tier !== 'premium') {
+  if (result.user.tier !== 'premium' && !result.user.isSuperAdmin) {
     return { error: { statusCode: 403, message: 'Premium subscription required' } }
   }
 

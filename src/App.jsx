@@ -383,6 +383,9 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
                 advertisingRevenue={fd.advertisingRevenue}
                 healthInsurance={fd.healthInsurance}
                 onHealthInsuranceChange={fd.onHealthInsuranceChange}
+                severance={fd.severance}
+                onSeveranceChange={fd.onSeveranceChange}
+                baseRunwayMonths={fd.base.totalRunwayMonths}
                 onAdvertisingRevenueChange={fd.onAdvertisingRevenueChange}
                 snapshots={fd.snapshots}
                 historicalDate={fd.historicalDate}

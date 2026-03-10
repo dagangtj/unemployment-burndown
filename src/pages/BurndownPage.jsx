@@ -72,6 +72,10 @@ export default function BurndownPage({
   // Health insurance
   healthInsurance,
   onHealthInsuranceChange,
+  // Severance
+  severance,
+  onSeveranceChange,
+  baseRunwayMonths,
   // Advertising
   advertisingRevenue,
   onAdvertisingRevenueChange,
