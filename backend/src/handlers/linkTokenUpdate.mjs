@@ -1,5 +1,6 @@
 import { CountryCode } from 'plaid'
 import { getPlaidClient } from '../lib/plaid.mjs'
+import { PlaidBudgetExceededError } from '../lib/plaidBudget.mjs'
 import { getPlaidItemsByUser } from '../lib/dynamo.mjs'
 import { requireOrg } from '../lib/auth.mjs'
 import { ok, err } from '../lib/response.mjs'
@@ -57,6 +58,10 @@ export async function handler(event) {
     return ok({ link_token: response.data.link_token })
   } catch (error) {
     const log = createRequestLogger('linkTokenUpdate', event)
+    if (error instanceof PlaidBudgetExceededError) {
+      log.warn({ err: error }, 'budget exceeded during update link token creation')
+      return err(429, error.message)
+    }
     log.error({ err: error, plaidError: error.response?.data }, 'update link token creation failed')
     return err(500, 'Failed to create update link token')
   }
