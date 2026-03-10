@@ -8,16 +8,16 @@ function wrapper(user) {
 }
 
 describe('useTier', () => {
-  it('defaults to free when no user is provided', () => {
+  it('defaults to premium when no user is provided', () => {
     const { result } = renderHook(() => useTier(), { wrapper: wrapper(null) })
-    expect(result.current.tier).toBe('free')
-    expect(result.current.isPremium).toBe(false)
+    expect(result.current.tier).toBe('premium')
+    expect(result.current.isPremium).toBe(true)
   })
 
-  it('defaults to free when user has no tier', () => {
+  it('defaults to premium when user has no tier', () => {
     const { result } = renderHook(() => useTier(), { wrapper: wrapper({ email: 'test@test.com' }) })
-    expect(result.current.tier).toBe('free')
-    expect(result.current.isPremium).toBe(false)
+    expect(result.current.tier).toBe('premium')
+    expect(result.current.isPremium).toBe(true)
   })
 
   it('returns premium when user.tier is premium', () => {

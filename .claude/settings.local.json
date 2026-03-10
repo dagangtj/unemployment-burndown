@@ -43,7 +43,19 @@
       "Bash(cd \"C:\\\\Users\\\\GIBBY\\\\Desktop\\\\claude_code\\\\projects\\\\2026-03-26_unemployment_finance_tool\\\\unemployment-burndown\" && npx vitest run src/components/finances/SeverancePanel.test.jsx 2>&1 | tail -20)",
       "Bash(find \"C:\\\\Users\\\\GIBBY\\\\Desktop\\\\claude_code\\\\projects\\\\2026-03-26_unemployment_finance_tool\\\\unemployment-burndown\\\\backend\\\\src\\\\handlers\" -maxdepth 1 -type f -name \"*.mjs\" 2>/dev/null | sort)",
       "Bash(cd \"C:\\\\Users\\\\GIBBY\\\\Desktop\\\\claude_code\\\\projects\\\\2026-03-26_unemployment_finance_tool\\\\unemployment-burndown\" && npx eslint src/components/finances/SeverancePanel.jsx src/components/finances/SeverancePanel.test.jsx 2>&1)",
-      "Bash(find /c/Users/GIBBY/Desktop/claude_code/projects/2026-03-26_unemployment_finance_tool/unemployment-burndown/src/components -type d -name \"*plaid*\" -o -name \"*account*\" 2>/dev/null | head -20)"
+      "Bash(find /c/Users/GIBBY/Desktop/claude_code/projects/2026-03-26_unemployment_finance_tool/unemployment-burndown/src/components -type d -name \"*plaid*\" -o -name \"*account*\" 2>/dev/null | head -20)",
+      "Bash(cd \"C:\\\\Users\\\\GIBBY\\\\Desktop\\\\claude_code\\\\projects\\\\2026-03-26_unemployment_finance_tool\\\\unemployment-burndown\" && gh run view 22915525544 --log-failed 2>&1 | grep \"error\" | head -40)",
+      "Bash(cd \"C:\\\\Users\\\\GIBBY\\\\Desktop\\\\claude_code\\\\projects\\\\2026-03-26_unemployment_finance_tool\\\\unemployment-burndown\" && gh run view 22915525544 --log-failed 2>&1 | grep -B2 \"Argument name clash\")",
+      "Bash(cd \"C:\\\\Users\\\\GIBBY\\\\Desktop\\\\claude_code\\\\projects\\\\2026-03-26_unemployment_finance_tool\\\\unemployment-burndown\" && gh run view 22915525544 --log-failed 2>&1 | grep -A2 -B2 \"name clash\")",
+      "Bash(grep -r \"tier\\\\|premium\\\\|plan\\\\|requirePremium\" /c/Users/GIBBY/Desktop/claude_code/projects/2026-03-26_unemployment_finance_tool/unemployment-burndown/backend/src/handlers/*.mjs --include=\"*.mjs\" | head -20)",
+      "Bash(cd \"C:\\\\Users\\\\GIBBY\\\\Desktop\\\\claude_code\\\\projects\\\\2026-03-26_unemployment_finance_tool\\\\unemployment-burndown\" && npm run lint 2>&1 | grep -E \"^\\\\/.+\\\\.jsx?$|^\\\\/.+\\\\.mjs$\" | head -20)",
+      "Bash(cd \"C:\\\\Users\\\\GIBBY\\\\Desktop\\\\claude_code\\\\projects\\\\2026-03-26_unemployment_finance_tool\\\\unemployment-burndown\" && npx eslint src/pages/BurndownPage.jsx src/context/FinancialDataContext.jsx backend/src/handlers/orgRemoveMember.mjs 2>&1 | grep -v \"warning\")",
+      "Bash(cd \"C:\\\\Users\\\\GIBBY\\\\Desktop\\\\claude_code\\\\projects\\\\2026-03-26_unemployment_finance_tool\\\\unemployment-burndown\" && npx eslint src/pages/BurndownPage.jsx 2>&1 | grep \"error\")",
+      "Bash(cd \"C:\\\\Users\\\\GIBBY\\\\Desktop\\\\claude_code\\\\projects\\\\2026-03-26_unemployment_finance_tool\\\\unemployment-burndown\" && gh run view 22915525544 --log-failed 2>&1 | grep -E \"error|Error\" | grep -v \"warning\\\\|##\\\\[warning\\\\]\" | head -20)",
+      "Bash(cd \"C:\\\\Users\\\\GIBBY\\\\Desktop\\\\claude_code\\\\projects\\\\2026-03-26_unemployment_finance_tool\\\\unemployment-burndown\" && gh run list --branch feat/health-insurance-coverage-689 --limit 5)",
+      "Bash(cd \"C:\\\\Users\\\\GIBBY\\\\Desktop\\\\claude_code\\\\projects\\\\2026-03-26_unemployment_finance_tool\\\\unemployment-burndown\" && gh run view 22916755756 --log-failed 2>&1 | grep -E \"error\" | grep -v \"##\\\\[warning\\\\]\\\\|no-undef\\\\|no-func\\\\|rules-of-hooks\\\\|no-debugger\\\\|no-duplicate\" | head -20)",
+      "Bash(cd \"C:\\\\Users\\\\GIBBY\\\\Desktop\\\\claude_code\\\\projects\\\\2026-03-26_unemployment_finance_tool\\\\unemployment-burndown\" && gh run view 22916755756 --log-failed 2>&1 | grep -E \"FAIL |●|AssertionError\" | head -30)",
+      "Bash(cd \"C:\\\\Users\\\\GIBBY\\\\Desktop\\\\claude_code\\\\projects\\\\2026-03-26_unemployment_finance_tool\\\\unemployment-burndown\" && npx vitest run src/context/TierContext.test.jsx src/components/common/PremiumGate.test.jsx 2>&1 | tail -20)"
     ]
   }
 }
