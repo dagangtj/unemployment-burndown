@@ -1,3 +1,4 @@
+import { createHash } from 'crypto'
 import { CountryCode, Products } from 'plaid'
 import { getPlaidClient } from '../lib/plaid.mjs'
 import { PlaidBudgetExceededError } from '../lib/plaidBudget.mjs'
@@ -20,7 +21,7 @@ export async function handler(event) {
     const client = getPlaidClient()
 
     const params = {
-      user:           { client_user_id: user.sub },
+      user:           { client_user_id: createHash('sha256').update(user.sub).digest('hex') },
       client_name:    'Burndown Tracker',
       products:       [Products.Transactions],
       transactions:   { days_requested: 730 },
