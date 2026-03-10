@@ -42,7 +42,11 @@ export async function handler(event) {
       log.warn({ err: error }, 'budget exceeded during link token creation')
       return err(429, error.message)
     }
-    log.error({ err: error, plaidError: error.response?.data }, 'link token creation failed')
-    return err(500, 'An internal error occurred')
+    const plaidError = error.response?.data
+    log.error({ err: error, plaidError }, 'link token creation failed')
+    const detail = plaidError
+      ? `Plaid error: ${plaidError.error_code} — ${plaidError.error_message}`
+      : (error.message || 'An internal error occurred')
+    return err(plaidError ? 400 : 500, detail)
   }
 }
