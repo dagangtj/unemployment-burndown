@@ -2,8 +2,10 @@ import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import usePersistedState from '../hooks/usePersistedState'
 import SectionCard from '../components/layout/SectionCard'
+import DashboardWidgetCard from '../components/dashboard/DashboardWidgetCard'
+import { WIDGET_ADAPTERS } from '../components/dashboard/widgetAdapters'
 import {
-  LayoutDashboard, Plus, X, ExternalLink, GripVertical,
+  LayoutDashboard, Plus,
   Home, CreditCard, Briefcase, PiggyBank, Target, BarChart3,
   ClipboardList, DollarSign, TrendingUp, Shield, Wallet,
   Heart, Zap, ShoppingCart, Receipt, Building, Wrench,
@@ -11,34 +13,37 @@ import {
 } from 'lucide-react'
 
 // Registry of all pinnable widgets — each maps to a real section in the app
+// size: 'full' = spans 2 columns on lg screens, 'standard' = 1 column
 const WIDGET_REGISTRY = [
   // Burndown page sections
-  { id: 'runway',            label: 'Runway Banner',          page: 'Burndown',      path: '/',              anchor: '#sec-runway',          icon: Home,         category: 'Burndown' },
-  { id: 'chart',             label: 'Burndown Chart',         page: 'Burndown',      path: '/',              anchor: '#sec-chart',           icon: LineChart,    category: 'Burndown' },
-  { id: 'savings',           label: 'Savings',                page: 'Burndown',      path: '/',              anchor: '#sec-savings',         icon: DollarSign,   category: 'Burndown' },
-  { id: 'unemployment',      label: 'Unemployment Benefits',  page: 'Burndown',      path: '/',              anchor: '#sec-unemployment',    icon: Shield,       category: 'Burndown' },
-  { id: 'expenses',          label: 'Expenses',               page: 'Burndown',      path: '/',              anchor: '#sec-expenses',        icon: Receipt,      category: 'Burndown' },
-  { id: 'healthInsurance',   label: 'Health Insurance',       page: 'Burndown',      path: '/',              anchor: '#sec-healthinsurance',  icon: Heart,        category: 'Burndown' },
-  { id: 'subscriptions',     label: 'Subscriptions',          page: 'Burndown',      path: '/',              anchor: '#sec-subscriptions',   icon: Zap,          category: 'Burndown' },
-  { id: 'creditCards',       label: 'Credit Cards',           page: 'Burndown',      path: '/',              anchor: '#sec-creditcards',     icon: CreditCard,   category: 'Burndown' },
-  { id: 'investments',       label: 'Investments',            page: 'Burndown',      path: '/',              anchor: '#sec-investments',     icon: TrendingUp,   category: 'Burndown' },
-  { id: 'onetimes',          label: 'One-Time Expenses',      page: 'Burndown',      path: '/',              anchor: '#sec-onetimes',        icon: ShoppingCart,  category: 'Burndown' },
-  { id: 'onetimePurchases',  label: 'One-Time Purchases',     page: 'Burndown',      path: '/',              anchor: '#sec-onetimepurchases', icon: ShoppingCart, category: 'Burndown' },
-  { id: 'onetimeIncome',     label: 'One-Time Income',        page: 'Burndown',      path: '/',              anchor: '#sec-onetimeincome',   icon: DollarSign,   category: 'Burndown' },
-  { id: 'monthlyIncome',     label: 'Monthly Income',         page: 'Burndown',      path: '/',              anchor: '#sec-monthlyincome',   icon: Wallet,       category: 'Burndown' },
-  { id: 'assets',            label: 'Assets',                 page: 'Burndown',      path: '/',              anchor: '#sec-assets',          icon: Building,     category: 'Burndown' },
-  { id: 'properties',        label: 'Properties',             page: 'Burndown',      path: '/',              anchor: '#sec-properties',      icon: Building,     category: 'Burndown' },
-  { id: 'homeImprovements',  label: 'Home Improvements',      page: 'Burndown',      path: '/',              anchor: '#sec-homeimprovements', icon: Wrench,      category: 'Burndown' },
-  { id: 'whatif',            label: 'What-If Scenarios',      page: 'Burndown',      path: '/',              anchor: '#sec-whatif',          icon: Zap,          category: 'Burndown' },
-  { id: 'plaid',             label: 'Connected Accounts',     page: 'Burndown',      path: '/',              anchor: '#sec-plaid',           icon: Landmark,     category: 'Burndown' },
+  { id: 'runway',            label: 'Runway Banner',          page: 'Burndown',      path: '/',              anchor: '#sec-runway',           icon: Home,         category: 'Burndown',     size: 'full' },
+  { id: 'chart',             label: 'Burndown Chart',         page: 'Burndown',      path: '/',              anchor: '#sec-chart',            icon: LineChart,    category: 'Burndown',     size: 'full' },
+  { id: 'savings',           label: 'Savings',                page: 'Burndown',      path: '/',              anchor: '#sec-savings',          icon: DollarSign,   category: 'Burndown',     size: 'standard' },
+  { id: 'unemployment',      label: 'Unemployment Benefits',  page: 'Burndown',      path: '/',              anchor: '#sec-unemployment',     icon: Shield,       category: 'Burndown',     size: 'standard' },
+  { id: 'expenses',          label: 'Expenses',               page: 'Burndown',      path: '/',              anchor: '#sec-expenses',         icon: Receipt,      category: 'Burndown',     size: 'full' },
+  { id: 'healthInsurance',   label: 'Health Insurance',       page: 'Burndown',      path: '/',              anchor: '#sec-healthinsurance',  icon: Heart,        category: 'Burndown',     size: 'standard' },
+  { id: 'severance',         label: 'Severance Package',      page: 'Burndown',      path: '/',              anchor: '#sec-severance',        icon: Shield,       category: 'Burndown',     size: 'standard' },
+  { id: 'subscriptions',     label: 'Subscriptions',          page: 'Burndown',      path: '/',              anchor: '#sec-subscriptions',    icon: Zap,          category: 'Burndown',     size: 'standard' },
+  { id: 'creditCards',       label: 'Credit Cards',           page: 'Burndown',      path: '/',              anchor: '#sec-creditcards',      icon: CreditCard,   category: 'Burndown',     size: 'full' },
+  { id: 'investments',       label: 'Investments',            page: 'Burndown',      path: '/',              anchor: '#sec-investments',      icon: TrendingUp,   category: 'Burndown',     size: 'standard' },
+  { id: 'onetimes',          label: 'One-Time Expenses',      page: 'Burndown',      path: '/',              anchor: '#sec-onetimes',         icon: ShoppingCart,  category: 'Burndown',     size: 'standard' },
+  { id: 'onetimePurchases',  label: 'One-Time Purchases',     page: 'Burndown',      path: '/',              anchor: '#sec-onetimepurchases', icon: ShoppingCart,  category: 'Burndown',     size: 'standard' },
+  { id: 'onetimeIncome',     label: 'One-Time Income',        page: 'Burndown',      path: '/',              anchor: '#sec-onetimeincome',    icon: DollarSign,   category: 'Burndown',     size: 'standard' },
+  { id: 'monthlyIncome',     label: 'Monthly Income',         page: 'Burndown',      path: '/',              anchor: '#sec-monthlyincome',    icon: Wallet,       category: 'Burndown',     size: 'standard' },
+  { id: 'advertisingRevenue',label: 'Advertising Revenue',    page: 'Burndown',      path: '/',              anchor: '#sec-advertisingrevenue',icon: DollarSign,  category: 'Burndown',     size: 'standard' },
+  { id: 'assets',            label: 'Assets',                 page: 'Burndown',      path: '/',              anchor: '#sec-assets',           icon: Building,     category: 'Burndown',     size: 'standard' },
+  { id: 'properties',        label: 'Properties',             page: 'Burndown',      path: '/',              anchor: '#sec-properties',       icon: Building,     category: 'Burndown',     size: 'standard' },
+  { id: 'homeImprovements',  label: 'Home Improvements',      page: 'Burndown',      path: '/',              anchor: '#sec-homeimprovements', icon: Wrench,       category: 'Burndown',     size: 'standard' },
+  { id: 'whatif',            label: 'What-If Scenarios',      page: 'Burndown',      path: '/',              anchor: '#sec-whatif',           icon: Zap,          category: 'Burndown',     size: 'full' },
+  { id: 'plaid',             label: 'Connected Accounts',     page: 'Burndown',      path: '/',              anchor: '#sec-plaid',            icon: Landmark,     category: 'Burndown',     size: 'full' },
 
-  // Other pages
-  { id: 'transactions',      label: 'Transactions',           page: 'Transactions',  path: '/credit-cards',  anchor: '',                     icon: CreditCard,   category: 'Transactions' },
-  { id: 'jobScenarios',      label: 'Job Scenarios',          page: 'Job Scenarios', path: '/job-scenarios', anchor: '',                     icon: Briefcase,    category: 'Jobs' },
-  { id: 'retirement',        label: 'Retirement',             page: 'Retirement',    path: '/retirement',    anchor: '',                     icon: PiggyBank,    category: 'Retirement' },
-  { id: 'goals',             label: 'Goals',                  page: 'Goals',         path: '/goals',         anchor: '',                     icon: Target,       category: 'Goals' },
-  { id: 'analysis',          label: 'Analysis',               page: 'Analysis',      path: '/analysis',      anchor: '',                     icon: BarChart3,    category: 'Analysis' },
-  { id: 'budget',            label: 'Budget',                 page: 'Budget',        path: '/budget',        anchor: '',                     icon: ClipboardList, category: 'Budget' },
+  // Other pages (render compact summaries)
+  { id: 'transactions',      label: 'Transactions',           page: 'Transactions',  path: '/credit-cards',  anchor: '',                      icon: CreditCard,   category: 'Transactions', size: 'standard' },
+  { id: 'jobScenarios',      label: 'Job Scenarios',          page: 'Job Scenarios', path: '/job-scenarios', anchor: '',                      icon: Briefcase,    category: 'Jobs',         size: 'standard' },
+  { id: 'retirement',        label: 'Retirement',             page: 'Retirement',    path: '/retirement',    anchor: '',                      icon: PiggyBank,    category: 'Retirement',   size: 'standard' },
+  { id: 'goals',             label: 'Goals',                  page: 'Goals',         path: '/goals',         anchor: '',                      icon: Target,       category: 'Goals',        size: 'standard' },
+  { id: 'analysis',          label: 'Analysis',               page: 'Analysis',      path: '/analysis',      anchor: '',                      icon: BarChart3,    category: 'Analysis',     size: 'standard' },
+  { id: 'budget',            label: 'Budget',                 page: 'Budget',        path: '/budget',        anchor: '',                      icon: ClipboardList, category: 'Budget',      size: 'standard' },
 ]
 
 const CATEGORIES = [...new Set(WIDGET_REGISTRY.map(w => w.category))]
@@ -71,20 +76,8 @@ export default function DashboardPage() {
     setPinnedIds(prev => prev.filter(p => p !== id))
   }
 
-  function moveWidget(id, direction) {
-    setPinnedIds(prev => {
-      const idx = prev.indexOf(id)
-      if (idx < 0) return prev
-      const newIdx = idx + direction
-      if (newIdx < 0 || newIdx >= prev.length) return prev
-      const next = [...prev]
-      ;[next[idx], next[newIdx]] = [next[newIdx], next[idx]]
-      return next
-    })
-  }
-
   return (
-    <main className="max-w-5xl mx-auto px-4 py-6 main-bottom-pad space-y-5">
+    <main className="max-w-6xl mx-auto px-4 py-6 main-bottom-pad space-y-5">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -171,7 +164,7 @@ export default function DashboardPage() {
         </SectionCard>
       )}
 
-      {/* Pinned widgets */}
+      {/* Pinned widgets — tiled grid */}
       {pinnedWidgets.length === 0 && !showPicker ? (
         <SectionCard>
           <div className="text-center py-12">
@@ -193,70 +186,27 @@ export default function DashboardPage() {
           </div>
         </SectionCard>
       ) : (
-        <div className="space-y-3">
-          {pinnedWidgets.map((w, idx) => {
-            const Icon = w.icon
-            const href = w.path + w.anchor
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {pinnedWidgets.map(w => {
+            const Adapter = WIDGET_ADAPTERS[w.id]
             return (
-              <SectionCard key={w.id}>
-                <div className="flex items-center gap-3">
-                  {/* Reorder grip */}
-                  <div className="flex flex-col gap-0.5 flex-shrink-0">
-                    <button
-                      onClick={() => moveWidget(w.id, -1)}
-                      disabled={idx === 0}
-                      className="p-0.5 rounded transition-colors disabled:opacity-20"
-                      style={{ color: 'var(--text-muted)' }}
-                      title="Move up"
-                    >
-                      <GripVertical size={14} />
-                    </button>
-                  </div>
-
-                  {/* Icon */}
-                  <div
-                    className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
-                    style={{ background: 'var(--bg-tertiary)' }}
-                  >
-                    <Icon size={18} style={{ color: 'var(--accent-blue)' }} />
-                  </div>
-
-                  {/* Label + page info */}
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
-                      {w.label}
-                    </div>
-                    <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                      {w.page} page
-                    </div>
-                  </div>
-
-                  {/* Go-to link */}
-                  <button
-                    onClick={() => navigate(href)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex-shrink-0"
-                    style={{ background: 'var(--bg-tertiary)', color: 'var(--accent-blue)' }}
-                    title={`Go to ${w.label}`}
-                  >
-                    <ExternalLink size={13} />
-                    Go to view
-                  </button>
-
-                  {/* Unpin */}
-                  <button
-                    onClick={() => unpinWidget(w.id)}
-                    className="p-1.5 rounded-lg transition-colors flex-shrink-0"
-                    style={{ color: 'var(--text-muted)' }}
-                    title="Unpin widget"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-              </SectionCard>
+              <div key={w.id} className={w.size === 'full' ? 'lg:col-span-2' : ''}>
+                <DashboardWidgetCard widget={w} onUnpin={unpinWidget} onNavigate={navigate}>
+                  {Adapter ? <Adapter /> : <FallbackContent widget={w} />}
+                </DashboardWidgetCard>
+              </div>
             )
           })}
         </div>
       )}
     </main>
+  )
+}
+
+function FallbackContent({ widget }) {
+  return (
+    <p className="text-sm py-4 text-center" style={{ color: 'var(--text-muted)' }}>
+      Widget "{widget.label}" is not available.
+    </p>
   )
 }
