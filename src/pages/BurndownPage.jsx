@@ -79,6 +79,10 @@ export default function BurndownPage({
   // Advertising
   advertisingRevenue,
   onAdvertisingRevenueChange,
+  // Severance
+  severance,
+  onSeveranceChange,
+  baseRunwayMonths,
   // What-if extras
   furloughDate,
   derivedStartDate,
@@ -275,7 +279,7 @@ export default function BurndownPage({
         </SectionCard>
       )}
 
-      {/* Connected bank accounts via Plaid -- full width */}
+      {/* Connected bank accounts via Plaid — full width */}
       {viewSettings.sections.plaidAccounts && HAS_API && plaid && (
         <SectionCard id="sec-plaid" title="Connected Bank Accounts" className="scroll-mt-20">
           <ConnectedAccountsPanel
@@ -300,7 +304,7 @@ export default function BurndownPage({
         </SectionCard>
       )}
 
-      {/* Connected brokerage accounts via SnapTrade -- full width */}
+      {/* Connected brokerage accounts via SnapTrade — full width */}
       {HAS_API && snapTrade && (
         <SectionCard id="sec-snaptrade" title="Connected Brokerages" className="scroll-mt-20">
           <ConnectedBrokeragesPanel

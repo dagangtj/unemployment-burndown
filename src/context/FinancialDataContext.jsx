@@ -163,12 +163,12 @@ export function FinancialDataProvider({ user, children }) {
   const onCreditCardsChange = tracked.creditCards
   const onJobScenariosChange = tracked.jobScenarios
   const onRetirementChange = tracked.retirement
+  const onSeveranceChange = tracked.severance
   const onPropertiesChange = tracked.properties
   const onHomeImprovementsChange = tracked.homeImprovements
   const onGoalsChange = tracked.goals
   const onAdvertisingRevenueChange = tracked.advertisingRevenue
   const onHealthInsuranceChange = tracked.healthInsurance
-  const onSeveranceChange = tracked.severance
 
   function onCategoryBudgetsChange(updater) {
     const next = typeof updater === 'function' ? updater(categoryBudgets) : updater
