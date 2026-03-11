@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react'
 import usePersistedState from '../../hooks/usePersistedState'
 import { CreditCard, Landmark, Settings, ChevronDown, ChevronRight, ChevronLeft, RefreshCw, Plus } from 'lucide-react'
 import { formatCurrency } from '../../utils/formatters'
+import { apiFetch } from '../../utils/apiClient'
 import AddAccountTypeModal from './AddAccountTypeModal'
 import AccountCustomizeModal from './AccountCustomizeModal'
 
@@ -234,6 +235,30 @@ export default function AccountsSidebar({
       }
     }
   }, [plaid, creditCards, savingsAccounts, onCreditCardsChange, onSavingsChange, accountCustomizations, onAccountCustomizationsChange, onStatementsRefresh])
+
+  // Handle deleting a single account via API
+  const handleDeleteAccount = useCallback(async ({ accountId, accountType, deleteStatements }) => {
+    await apiFetch('/accounts/delete', {
+      method: 'POST',
+      body: JSON.stringify({ accountId, accountType, deleteStatements }),
+    })
+
+    if (accountType === 'savings') {
+      if (onSavingsChange) onSavingsChange(prev => prev.filter(a => String(a.id) !== String(accountId)))
+    } else {
+      if (onCreditCardsChange) onCreditCardsChange(prev => prev.filter(c => String(c.id) !== String(accountId)))
+    }
+
+    if (onAccountCustomizationsChange && accountCustomizations[accountId]) {
+      const cleaned = { ...accountCustomizations }
+      delete cleaned[accountId]
+      onAccountCustomizationsChange(cleaned)
+    }
+
+    if (deleteStatements && onStatementsRefresh) {
+      onStatementsRefresh()
+    }
+  }, [onCreditCardsChange, onSavingsChange, accountCustomizations, onAccountCustomizationsChange, onStatementsRefresh])
 
   // Map plaidAccountId → live balance from Plaid linkedItems
   const plaidBalanceMap = useMemo(() => {
@@ -707,6 +732,7 @@ export default function AccountsSidebar({
         people={people}
         plaidAccountToItem={plaidAccountToItem}
         onDisconnectAccount={handleDisconnectAccount}
+        onDeleteAccount={handleDeleteAccount}
       />
     </>
   )

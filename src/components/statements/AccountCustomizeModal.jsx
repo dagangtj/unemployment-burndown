@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { X, Eye, EyeOff, CreditCard, Landmark, Pencil, Check, Unplug } from 'lucide-react'
+import { X, Eye, EyeOff, CreditCard, Landmark, Pencil, Check, Unplug, Trash2 } from 'lucide-react'
 import { formatCurrency } from '../../utils/formatters'
 
 const COLOR_CLASSES = {
@@ -20,7 +20,7 @@ function getInitials(name) {
     .slice(0, 2) || '?'
 }
 
-function AccountCustomizeRow({ account, customization, onChange, people, isDepository, plaidInfo, onDisconnect }) {
+function AccountCustomizeRow({ account, customization, onChange, people, isDepository, plaidInfo, onDisconnect, onDelete }) {
   const [editingName, setEditingName] = useState(false)
   const [draftName, setDraftName] = useState(customization?.nickname || '')
   const hidden = customization?.hidden || false
@@ -162,6 +162,20 @@ function AccountCustomizeRow({ account, customization, onChange, people, isDepos
           <Unplug size={14} />
         </button>
       )}
+
+      {/* Delete button */}
+      {onDelete && (
+        <button
+          onClick={() => onDelete(account, isDepository)}
+          className="p-1 rounded transition-colors shrink-0"
+          style={{ color: 'var(--text-faint)' }}
+          onMouseEnter={e => e.currentTarget.style.color = '#f87171'}
+          onMouseLeave={e => e.currentTarget.style.color = 'var(--text-faint)'}
+          title="Delete account"
+        >
+          <Trash2 size={14} />
+        </button>
+      )}
     </div>
   )
 }
@@ -176,11 +190,15 @@ export default function AccountCustomizeModal({
   people = [],
   plaidAccountToItem = new Map(),
   onDisconnectAccount,
+  onDeleteAccount,
 }) {
   const [tab, setTab] = useState('accounts')
   const [disconnecting, setDisconnecting] = useState(null) // { itemId, institutionName, affectedAccounts[] }
   const [disconnectLoading, setDisconnectLoading] = useState(false)
   const [disconnectError, setDisconnectError] = useState(null)
+  const [deleting, setDeleting] = useState(null) // { account, accountType }
+  const [deleteLoading, setDeleteLoading] = useState(false)
+  const [deleteError, setDeleteError] = useState(null)
 
   if (!open) return null
 
@@ -211,6 +229,29 @@ export default function AccountCustomizeModal({
       setDisconnectError(e.message || 'Failed to disconnect account')
     } finally {
       setDisconnectLoading(false)
+    }
+  }
+
+  function handleInitiateDelete(account, isDepository) {
+    setDeleteError(null)
+    setDeleting({ account, accountType: isDepository ? 'savings' : 'credit' })
+  }
+
+  async function handleConfirmDelete(deleteStatements) {
+    if (!deleting || !onDeleteAccount) return
+    setDeleteLoading(true)
+    setDeleteError(null)
+    try {
+      await onDeleteAccount({
+        accountId: deleting.account.id,
+        accountType: deleting.accountType,
+        deleteStatements,
+      })
+      setDeleting(null)
+    } catch (e) {
+      setDeleteError(e.message || 'Failed to delete account')
+    } finally {
+      setDeleteLoading(false)
     }
   }
 
@@ -261,7 +302,79 @@ export default function AccountCustomizeModal({
         {/* Content */}
         <div className="px-4 py-3 overflow-y-auto" style={{ maxHeight: 'calc(80vh - 8rem)', scrollbarWidth: 'thin' }}>
           {tab === 'accounts' ? (
-            disconnecting ? (
+            deleting ? (
+              /* ── Delete confirmation panel ── */
+              <div className="space-y-4">
+                <div className="text-center py-2">
+                  <div
+                    className="inline-flex items-center justify-center w-10 h-10 rounded-full mb-3"
+                    style={{ background: 'rgba(248, 113, 113, 0.12)' }}
+                  >
+                    <Trash2 size={20} style={{ color: '#f87171' }} />
+                  </div>
+                  <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+                    Delete {deleting.account.name}?
+                  </h3>
+                  <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                    This will permanently remove this account from your data
+                  </p>
+                </div>
+
+                {deleteError && (
+                  <div
+                    className="rounded-lg px-3 py-2 text-xs"
+                    style={{ background: 'rgba(248, 113, 113, 0.1)', border: '1px solid rgba(248, 113, 113, 0.3)', color: '#f87171' }}
+                  >
+                    {deleteError}
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  <button
+                    onClick={() => handleConfirmDelete(true)}
+                    disabled={deleteLoading}
+                    className="w-full px-4 py-2.5 text-xs font-semibold rounded-lg transition-colors"
+                    style={{
+                      background: deleteLoading ? 'rgba(248, 113, 113, 0.4)' : '#f87171',
+                      color: '#fff',
+                      cursor: deleteLoading ? 'wait' : 'pointer',
+                    }}
+                  >
+                    {deleteLoading ? 'Deleting...' : 'Delete Account & Statements'}
+                  </button>
+                  <p className="text-[10px] text-center" style={{ color: 'var(--text-faint)' }}>
+                    Removes the account and all associated transaction statements
+                  </p>
+
+                  <button
+                    onClick={() => handleConfirmDelete(false)}
+                    disabled={deleteLoading}
+                    className="w-full px-4 py-2.5 text-xs font-semibold rounded-lg border transition-colors"
+                    style={{
+                      background: 'transparent',
+                      borderColor: 'var(--border-default)',
+                      color: 'var(--text-primary)',
+                      cursor: deleteLoading ? 'wait' : 'pointer',
+                      opacity: deleteLoading ? 0.5 : 1,
+                    }}
+                  >
+                    {deleteLoading ? 'Deleting...' : 'Delete Account Only'}
+                  </button>
+                  <p className="text-[10px] text-center" style={{ color: 'var(--text-faint)' }}>
+                    Removes the account but keeps statement history for reference
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => { setDeleting(null); setDeleteError(null) }}
+                  disabled={deleteLoading}
+                  className="w-full py-2 text-xs transition-colors"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : disconnecting ? (
               /* ── Disconnect confirmation panel ── */
               <div className="space-y-4">
                 <div className="text-center py-2">
@@ -381,6 +494,7 @@ export default function AccountCustomizeModal({
                         isDepository={false}
                         plaidInfo={card.plaidAccountId ? plaidAccountToItem.get(card.plaidAccountId) : undefined}
                         onDisconnect={handleInitiateDisconnect}
+                        onDelete={onDeleteAccount ? handleInitiateDelete : undefined}
                       />
                     ))}
                   </div>
@@ -407,6 +521,7 @@ export default function AccountCustomizeModal({
                         isDepository={true}
                         plaidInfo={acct.plaidAccountId ? plaidAccountToItem.get(acct.plaidAccountId) : undefined}
                         onDisconnect={handleInitiateDisconnect}
+                        onDelete={onDeleteAccount ? handleInitiateDelete : undefined}
                       />
                     ))}
                   </div>

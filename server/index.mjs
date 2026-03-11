@@ -1489,13 +1489,13 @@ async function handlePlaidSync(req, res) {
           limit: acct.balances.limit,
         })
 
-        // Map to data model
-        if (acct.type === 'depository') {
-          mapToSavingsAccount(state, acct)
-        } else if (acct.type === 'credit') {
-          mapToCreditCard(state, acct)
-        }
       }
+
+      // Use multi-signal matcher instead of simple mapTo* functions
+      const { matchAccounts: matchAcctsFn, applyMatchResults: applyMatchFn } = await import('../backend/src/lib/plaidAccountMatcher.mjs')
+      const institutionId = itemData.institutionId || null
+      const matchResults = matchAcctsFn(plaidAccounts, state, institutionId)
+      applyMatchFn(matchResults, plaidAccounts, state, institutionId)
 
       allSyncData.push({
         itemId,
@@ -1588,6 +1588,80 @@ app.post('/api/plaid/disconnect', premiumMiddleware, async (req, res) => {
     res.json({ success: true, itemId })
   } catch (err) {
     req.log.error({ err }, 'disconnect failed')
+    res.status(500).json({ error: err.message })
+  }
+})
+
+// ── POST /api/accounts/delete — remove a single account from data.json ──
+app.post('/api/accounts/delete', orgMiddleware, async (req, res) => {
+  try {
+    const { accountId, accountType, deleteStatements } = req.body
+    if (!accountId) return res.status(400).json({ error: 'accountId is required' })
+    if (!accountType || !['savings', 'credit'].includes(accountType)) {
+      return res.status(400).json({ error: 'accountType must be "savings" or "credit"' })
+    }
+
+    const orgId = req.user.orgId
+    let data
+    try { data = await s3Get(dataKey(orgId)) } catch { data = null }
+    if (!data?.state) return res.status(400).json({ error: 'No data found' })
+
+    const state = data.state
+    let removed = null
+    let plaidAccountId = null
+
+    if (accountType === 'savings') {
+      const idx = (state.savingsAccounts || []).findIndex(a => String(a.id) === String(accountId))
+      if (idx === -1) return res.status(404).json({ error: 'Account not found' })
+      removed = state.savingsAccounts.splice(idx, 1)[0]
+      plaidAccountId = removed.plaidAccountId
+    } else {
+      const idx = (state.creditCards || []).findIndex(c => String(c.id) === String(accountId))
+      if (idx === -1) return res.status(404).json({ error: 'Account not found' })
+      removed = state.creditCards.splice(idx, 1)[0]
+      plaidAccountId = removed.plaidAccountId
+    }
+
+    if (state.accountCustomizations?.[accountId]) {
+      delete state.accountCustomizations[accountId]
+    }
+
+    data.savedAt = new Date().toISOString()
+    await s3Put(dataKey(orgId), data)
+
+    let statementsDeleted = 0
+    if (deleteStatements && plaidAccountId) {
+      try {
+        let index
+        try { index = await s3Get(statementsIndexKey(orgId)) } catch { index = null }
+        if (index?.statements) {
+          const prefix = `plaid_${plaidAccountId}_`
+          const toDelete = index.statements.filter(s => s.id.startsWith(prefix))
+
+          for (const entry of toDelete) {
+            if (USE_LOCAL_DATA) {
+              const fp = resolve(LOCAL_DATA_DIR, statementKey(orgId, entry.id))
+              try { const { unlinkSync } = await import('fs'); unlinkSync(fp) } catch { /* ok */ }
+            } else {
+              const { DeleteObjectCommand } = await import('@aws-sdk/client-s3')
+              await s3.send(new DeleteObjectCommand({ Bucket: S3_BUCKET, Key: statementKey(orgId, entry.id) }))
+            }
+          }
+          if (toDelete.length > 0) {
+            index.statements = index.statements.filter(s => !s.id.startsWith(prefix))
+            index.lastUpdated = new Date().toISOString()
+            await s3Put(statementsIndexKey(orgId), index)
+            statementsDeleted = toDelete.length
+          }
+        }
+      } catch (stmtErr) {
+        req.log.warn({ err: stmtErr }, 'failed to delete statements for removed account')
+      }
+    }
+
+    res.json({ success: true, accountId, statementsDeleted })
+  } catch (err) {
+    req.log.error({ err }, 'deleteAppAccount failed')
     res.status(500).json({ error: err.message })
   }
 })
@@ -1900,76 +1974,6 @@ app.delete('/api/snaptrade/connections/:connectionId', premiumMiddleware, (req, 
   if (orgConns) orgConns.delete(req.params.connectionId)
   res.json({ disconnected: true, connectionId: req.params.connectionId })
 })
-
-// ── Helpers: balance-mapping for dev server sync ──
-
-function mapToSavingsAccount(state, plaidAcct) {
-  const plaidId = plaidAcct.account_id
-  const balance = plaidAcct.balances.available ?? plaidAcct.balances.current ?? 0
-
-  let existing = state.savingsAccounts.find(a => a.plaidAccountId === plaidId)
-  if (!existing) {
-    const plaidName = (plaidAcct.official_name || plaidAcct.name || '').toLowerCase()
-    existing = state.savingsAccounts.find(a =>
-      !a.plaidAccountId && a.name && plaidName.includes(a.name.toLowerCase())
-    )
-  }
-
-  if (existing) {
-    existing.amount = Math.round(balance * 100) / 100
-    existing.plaidAccountId = plaidId
-    existing.plaidLastSync = new Date().toISOString()
-  } else {
-    const displayName = plaidAcct.official_name || plaidAcct.name || 'Linked Account'
-    const subtypeLabel = plaidAcct.subtype
-      ? ` (${plaidAcct.subtype.charAt(0).toUpperCase() + plaidAcct.subtype.slice(1)})`
-      : ''
-    state.savingsAccounts.push({
-      id: Date.now() + Math.random(),
-      name: `${displayName}${subtypeLabel}`,
-      amount: Math.round(balance * 100) / 100,
-      active: true,
-      assignedTo: null,
-      plaidAccountId: plaidId,
-      plaidLastSync: new Date().toISOString(),
-    })
-  }
-}
-
-function mapToCreditCard(state, plaidAcct) {
-  const plaidId = plaidAcct.account_id
-  const balance = Math.abs(plaidAcct.balances.current ?? 0)
-  const limit = plaidAcct.balances.limit ?? 0
-
-  let existing = state.creditCards.find(c => c.plaidAccountId === plaidId)
-  if (!existing) {
-    const plaidName = (plaidAcct.official_name || plaidAcct.name || '').toLowerCase()
-    existing = state.creditCards.find(c =>
-      !c.plaidAccountId && c.name && plaidName.includes(c.name.toLowerCase())
-    )
-  }
-
-  if (existing) {
-    existing.balance = Math.round(balance * 100) / 100
-    existing.creditLimit = Math.round(limit * 100) / 100
-    existing.plaidAccountId = plaidId
-    existing.plaidLastSync = new Date().toISOString()
-  } else {
-    const displayName = plaidAcct.official_name || plaidAcct.name || 'Linked Card'
-    state.creditCards.push({
-      id: Date.now() + Math.random(),
-      name: displayName,
-      balance: Math.round(balance * 100) / 100,
-      minimumPayment: 0,
-      creditLimit: Math.round(limit * 100) / 100,
-      apr: 0,
-      statementCloseDay: '',
-      assignedTo: null,
-      plaidAccountId: plaidId,
-      plaidLastSync: new Date().toISOString(),
-    })
-  }
-}
 
 // ── Helper: merge Plaid transactions into S3 statements (dev server version) ──
 
