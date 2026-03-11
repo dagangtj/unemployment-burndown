@@ -583,6 +583,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
             />
           </ErrorBoundary>
         } />
+
         <Route path="/admin" element={
           <ProtectedRoute requireAdmin>
             <SuperAdminPage />
