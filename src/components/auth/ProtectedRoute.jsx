@@ -1,26 +1,21 @@
-import { useEffect } from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
 import { getToken } from '../../utils/apiClient'
 
 /**
- * Route-level auth guard. Provides defense-in-depth by checking for a valid
- * session token independently of the top-level auth state in App.jsx.
+ * Route-level auth guard. Redirects to "/login" if the session
+ * token is missing (e.g. expired or cleared by another tab).
  *
- * If the token has been cleared mid-session (e.g. by an expired refresh),
- * dispatches a custom event to notify useAuth, which resets auth state and
- * shows the login screen. The URL is preserved so the user returns to the
- * correct page after re-authenticating.
+ * Pass `requireAdmin` to restrict access to superAdmin users.
  */
-export default function ProtectedRoute({ children }) {
-  const hasToken = !!getToken()
+export default function ProtectedRoute({ children, requireAdmin, user }) {
+  const location = useLocation()
 
-  useEffect(() => {
-    if (!hasToken) {
-      window.dispatchEvent(new Event('burndown:auth-invalidated'))
-    }
-  }, [hasToken])
+  if (!getToken()) {
+    return <Navigate to="/login" state={{ from: location.pathname }} replace />
+  }
 
-  if (!hasToken) {
-    return null
+  if (requireAdmin && !user?.isSuperAdmin) {
+    return <Navigate to="/" replace />
   }
 
   return children
