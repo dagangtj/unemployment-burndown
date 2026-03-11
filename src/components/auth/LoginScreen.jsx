@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import goragLogo from '../../assets/gorag-logo.svg'
 import { validateEmail, validatePassword } from '../../utils/validation'
 
-export default function LoginScreen({ onLogin, onRegister, onVerifyMfa, onCancelMfa, onDevLogin, onForgotPassword, mfaPending, error }) {
+export default function LoginScreen({ onLogin, onRegister, onVerifyMfa, onCancelMfa, onDevLogin, onForgotPassword, mfaPending, error, returnTo }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPass, setShowPass] = useState(false)
@@ -270,6 +270,11 @@ export default function LoginScreen({ onLogin, onRegister, onVerifyMfa, onCancel
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
             {isRegister ? 'Create your account' : 'Sign in to access your data'}
           </p>
+          {returnTo && !isRegister && (
+            <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
+              You'll be redirected to <span className="font-medium">{returnTo}</span> after sign in
+            </p>
+          )}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
