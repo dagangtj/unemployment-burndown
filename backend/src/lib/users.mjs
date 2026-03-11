@@ -161,7 +161,7 @@ export async function updateUserTier(userId, tier) {
   }))
 }
 
-export async function updateUserProfile(userId, { profileColor, avatarDataUrl } = {}) {
+export async function updateUserProfile(userId, { profileColor, avatarDataUrl, firstName, lastName } = {}) {
   const updates = []
   const vals = { ':u': new Date().toISOString() }
 
@@ -172,6 +172,14 @@ export async function updateUserProfile(userId, { profileColor, avatarDataUrl } 
   if (avatarDataUrl !== undefined) {
     updates.push('avatarDataUrl = :av')
     vals[':av'] = avatarDataUrl
+  }
+  if (firstName !== undefined) {
+    updates.push('firstName = :fn')
+    vals[':fn'] = firstName
+  }
+  if (lastName !== undefined) {
+    updates.push('lastName = :ln')
+    vals[':ln'] = lastName
   }
 
   if (updates.length === 0) return

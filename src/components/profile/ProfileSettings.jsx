@@ -53,7 +53,7 @@ export default function ProfileSettings({ user, onClose, onSave }) {
     setAvatarDataUrl(null)
   }
 
-  const initials = user?.email ? user.email[0].toUpperCase() : '?'
+  const initials = user?.firstName ? user.firstName[0].toUpperCase() : user?.email ? user.email[0].toUpperCase() : '?'
   const ringColor = PROFILE_COLORS[selectedColor]
 
   return (

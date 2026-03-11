@@ -36,7 +36,7 @@ function PersonAvatar({ person }) {
 
 function UserBadge({ user }) {
   const color = PROFILE_COLORS[user?.profileColor] || PROFILE_COLORS.blue
-  const initials = user?.email ? user.email[0].toUpperCase() : '?'
+  const initials = user?.firstName ? user.firstName[0].toUpperCase() : user?.email ? user.email[0].toUpperCase() : '?'
   const avatar = user?.avatarDataUrl
   return (
     <div

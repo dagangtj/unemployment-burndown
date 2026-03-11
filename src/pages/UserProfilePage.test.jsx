@@ -53,7 +53,8 @@ describe('UserProfilePage', () => {
     vi.spyOn(useAuthModule, 'useAuth').mockReturnValue({
       user: {
         email: 'test@example.com',
-        name: 'Test User',
+        firstName: 'Test',
+        lastName: 'User',
         mfaEnabled: true,
         organizationId: 'org-123',
         organizationName: 'Test Org',
@@ -66,7 +67,8 @@ describe('UserProfilePage', () => {
 
     expect(screen.getAllByText('Profile').length).toBeGreaterThan(0)
     expect(screen.getAllByText('test@example.com').length).toBeGreaterThan(0)
-    expect(screen.getByText('Test User')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Test')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('User')).toBeInTheDocument()
     expect(screen.getByText('Enabled')).toBeInTheDocument()
   })
 

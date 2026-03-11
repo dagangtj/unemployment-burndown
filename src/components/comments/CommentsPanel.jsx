@@ -38,15 +38,16 @@ function relTime(iso) {
 }
 
 // ── Avatar ─────────────────────────────────────────────────────────────────
-function UserAvatar({ email, color, size = 7 }) {
+function UserAvatar({ email, color, size = 7, firstName }) {
   const sizeClass = size === 6 ? 'w-6 h-6 text-[9px]' : 'w-7 h-7 text-xs'
   const bgClass = COLOR_CLASSES[color] ?? 'bg-blue-500'
+  const display = firstName ? firstName[0].toUpperCase() : getEmailInitials(email)
   return (
     <div
       className={`${sizeClass} rounded-full flex items-center justify-center font-bold text-white flex-shrink-0 ${bgClass}`}
       title={email}
     >
-      {getEmailInitials(email)}
+      {display}
     </div>
   )
 }
@@ -62,6 +63,7 @@ function ReplyRow({ reply, itemId, commentId, currentUser }) {
         email={reply.authorEmail || '?'}
         color={reply.authorUserId === currentUser?.userId ? currentUser?.profileColor : 'blue'}
         size={6}
+        firstName={reply.authorUserId === currentUser?.userId ? currentUser?.firstName : null}
       />
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline gap-1.5 flex-wrap">
@@ -125,6 +127,7 @@ function CommentRow({ comment, itemId, currentUser }) {
         <UserAvatar
           email={comment.authorEmail || '?'}
           color={isOwn ? currentUser?.profileColor : 'blue'}
+          firstName={isOwn ? currentUser?.firstName : null}
         />
         <div className="flex-1 min-w-0">
           <div className="flex items-baseline gap-1.5 flex-wrap">
@@ -169,7 +172,7 @@ function CommentRow({ comment, itemId, currentUser }) {
       {/* Reply input */}
       {replyOpen ? (
         <div className="flex gap-2 items-start ml-1">
-          <UserAvatar email={currentUser?.email || '?'} color={currentUser?.profileColor} size={6} />
+          <UserAvatar email={currentUser?.email || '?'} color={currentUser?.profileColor} size={6} firstName={currentUser?.firstName} />
           <div className="flex-1 flex gap-1">
             <input
               ref={replyRef}
@@ -341,7 +344,7 @@ export default function CommentsPanel() {
         >
           {user && (
             <div className="flex items-center gap-2 mb-1">
-              <UserAvatar email={user.email} color={user.profileColor} size={6} />
+              <UserAvatar email={user.email} color={user.profileColor} size={6} firstName={user.firstName} />
               <span className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
                 {getDisplayName(user.email)}
               </span>
