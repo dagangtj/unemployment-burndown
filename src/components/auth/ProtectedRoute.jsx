@@ -1,33 +1,22 @@
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
-import { useAuth } from '../../hooks/useAuth'
+import { Navigate, useLocation } from 'react-router-dom'
+import { getToken } from '../../utils/apiClient'
 
 /**
- * Route guard that redirects unauthenticated users to the login screen.
- * Preserves the attempted URL so users can be redirected back after login.
+ * Route-level auth guard. Redirects to "/login" if the session
+ * token is missing (e.g. expired or cleared by another tab).
  *
- * Usage as a layout route (wraps child routes via Outlet):
- *   <Route element={<ProtectedRoute />}>
- *     <Route path="/dashboard" element={<Dashboard />} />
- *   </Route>
- *
- * Usage as a wrapper (wraps children directly):
- *   <ProtectedRoute><Dashboard /></ProtectedRoute>
- *
- * For admin-only routes, pass `requireAdmin` to also check `user.isSuperAdmin`.
+ * Pass `requireAdmin` to restrict access to superAdmin users.
  */
-export default function ProtectedRoute({ requireAdmin, children }) {
-  const { authed, user, loading } = useAuth()
+export default function ProtectedRoute({ children, requireAdmin, user }) {
   const location = useLocation()
 
-  if (loading) return null
-
-  if (!authed) {
-    return <Navigate to="/" state={{ from: location }} replace />
+  if (!getToken()) {
+    return <Navigate to="/login" state={{ from: location.pathname }} replace />
   }
 
   if (requireAdmin && !user?.isSuperAdmin) {
     return <Navigate to="/" replace />
   }
 
-  return children || <Outlet />
+  return children
 }

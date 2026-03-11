@@ -347,6 +347,22 @@ export function useAuth() {
     return () => channel.close()
   }, [])
 
+  // Listen for auth invalidation from ProtectedRoute (defense-in-depth)
+  useEffect(() => {
+    const onInvalidated = () => {
+      if (authed) {
+        if (refreshTimerRef.current) {
+          clearTimeout(refreshTimerRef.current)
+          refreshTimerRef.current = null
+        }
+        setAuthed(false)
+        setUser(null)
+      }
+    }
+    window.addEventListener('burndown:auth-invalidated', onInvalidated)
+    return () => window.removeEventListener('burndown:auth-invalidated', onInvalidated)
+  }, [authed])
+
   const cancelMfa = useCallback(() => {
     setMfaPending(false)
     setTempToken(null)

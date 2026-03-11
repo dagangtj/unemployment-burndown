@@ -1,5 +1,7 @@
 import { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import ProtectedRoute from './components/auth/ProtectedRoute'
+
 import dayjs from 'dayjs'
 import { DEFAULTS } from './constants/defaults'
 import { useAuth } from './hooks/useAuth'
@@ -34,7 +36,6 @@ const SuperAdminToolsPage = lazy(() => import('./pages/SuperAdminToolsPage'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 import OrgSetup from './components/auth/OrgSetup'
 import AcceptInvite from './components/auth/AcceptInvite'
-import ProtectedRoute from './components/auth/ProtectedRoute'
 const SuperAdminPage = lazy(() => import('./pages/SuperAdminPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 import ImpersonationBanner from './components/admin/ImpersonationBanner'
@@ -106,49 +107,54 @@ export default function App() {
     }
   }, [authed, location.state])
 
-  // Public pages accessible without authentication
-  if (location.pathname === '/privacy') return <Suspense fallback={<AppLoadingSkeleton />}><PrivacyPolicyPage /></Suspense>
-  if (location.pathname === '/reset-password') return <Suspense fallback={<AppLoadingSkeleton />}><ResetPasswordPage /></Suspense>
-  if (location.pathname === '/accept-invite') return <AcceptInvite />
-
-  // Show loading skeleton while checking token
-  if (loading) return <AppLoadingSkeleton />
-
-  if (!authed) return (
-    <LoginScreen
-      onLogin={login}
-      onRegister={register}
-      onVerifyMfa={verifyMfa}
-      onCancelMfa={cancelMfa}
-      onDevLogin={devLogin}
-      onForgotPassword={forgotPassword}
-      mfaPending={mfaPending}
-      error={authError}
-    />
-  )
-
-  // Superadmins can access the admin panel even without an org
-  if (user?.isSuperAdmin && !hasOrg) return (
-    <>
-      {impersonating && <ImpersonationBanner user={user} onStop={stopImpersonating} />}
-      <SuperAdminPage />
-    </>
-  )
-
-  // User is authenticated but hasn't joined/created an org yet
-  if (!hasOrg) return (
-    <OrgSetup
-      onCreateOrg={createOrg}
-      onJoinOrg={joinOrg}
-      onLogout={logout}
-      error={authError}
-    />
-  )
-
   return (
-    <FinancialDataProvider user={user}>
-      <AuthenticatedApp logout={logout} user={user} updateProfile={updateProfile} impersonating={impersonating} stopImpersonating={stopImpersonating} />
-    </FinancialDataProvider>
+    <Routes>
+      {/* Public routes — no auth required */}
+      <Route path="/privacy" element={<Suspense fallback={<AppLoadingSkeleton />}><PrivacyPolicyPage /></Suspense>} />
+      <Route path="/reset-password" element={<Suspense fallback={<AppLoadingSkeleton />}><ResetPasswordPage /></Suspense>} />
+      <Route path="/accept-invite" element={<AcceptInvite />} />
+
+      {/* Login route — redirects to return URL if already authenticated */}
+      <Route path="/login" element={
+        loading ? <AppLoadingSkeleton /> :
+        authed
+          ? <Navigate to={location.state?.from || '/'} replace />
+          : <LoginScreen
+              onLogin={login}
+              onRegister={register}
+              onVerifyMfa={verifyMfa}
+              onCancelMfa={cancelMfa}
+              onDevLogin={devLogin}
+              onForgotPassword={forgotPassword}
+              mfaPending={mfaPending}
+              error={authError}
+              returnTo={location.state?.from && location.state.from !== '/' ? location.state.from : null}
+            />
+      } />
+
+      {/* All other routes require authentication */}
+      <Route path="/*" element={
+        <ProtectedRoute authed={authed} loading={loading}>
+          {user?.isSuperAdmin && !hasOrg ? (
+            <>
+              {impersonating && <ImpersonationBanner user={user} onStop={stopImpersonating} />}
+              <Suspense fallback={<AppLoadingSkeleton />}><SuperAdminPage /></Suspense>
+            </>
+          ) : !hasOrg ? (
+            <OrgSetup
+              onCreateOrg={createOrg}
+              onJoinOrg={joinOrg}
+              onLogout={logout}
+              error={authError}
+            />
+          ) : (
+            <FinancialDataProvider user={user}>
+              <AuthenticatedApp logout={logout} user={user} updateProfile={updateProfile} impersonating={impersonating} stopImpersonating={stopImpersonating} />
+            </FinancialDataProvider>
+          )}
+        </ProtectedRoute>
+      } />
+    </Routes>
   )
 }
 
@@ -316,9 +322,10 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
       <div id="main-content" className={`${globalSidebarCollapsed ? 'xl:ml-[3.75rem]' : 'xl:ml-[17rem]'} transition-[margin] duration-200`}>
       <Suspense fallback={<AppLoadingSkeleton />}>
       <Routes>
-        <Route element={<ProtectedRoute />}>
         <Route path="/" element={
+          <ProtectedRoute user={user}>
           <div className="xl:mr-[10rem]">
+
             <TableOfContents visibleSections={viewSettings.sections} />
             <div className="max-w-5xl mx-auto px-4 pt-4 flex items-center justify-between gap-3">
               <div className="flex-1 min-w-0">
@@ -428,10 +435,13 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               />
             </ErrorBoundary>
           </div>
+          </ProtectedRoute>
         } />
 
         <Route path="/credit-cards" element={
+          <ProtectedRoute user={user}>
           <ErrorBoundary level="section">
+
           <CreditCardHubPage
             creditCards={fd.creditCards}
             people={fd.people}
@@ -463,10 +473,13 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
             onStatementsRefresh={fd.refreshStatementIndex}
           />
           </ErrorBoundary>
+          </ProtectedRoute>
         } />
 
         <Route path="/job-scenarios" element={
+          <ProtectedRoute user={user}>
           <ErrorBoundary level="section">
+
             <JobScenariosPage
               jobScenarios={fd.jobScenarios}
               onJobScenariosChange={fd.onJobScenariosChange}
@@ -478,20 +491,26 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               currentNetBurn={fd.current.currentNetBurn}
             />
           </ErrorBoundary>
+          </ProtectedRoute>
         } />
 
         <Route path="/retirement" element={
+          <ProtectedRoute user={user}>
           <ErrorBoundary level="section">
+
             <RetirementPage
               retirement={fd.retirement}
               onRetirementChange={fd.onRetirementChange}
               people={fd.people}
             />
           </ErrorBoundary>
+          </ProtectedRoute>
         } />
 
         <Route path="/goals" element={
+          <ProtectedRoute user={user}>
           <ErrorBoundary level="section">
+
             <GoalsPage
               goals={fd.goals}
               onGoalsChange={fd.onGoalsChange}
@@ -501,10 +520,13 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               people={fd.people}
             />
           </ErrorBoundary>
+          </ProtectedRoute>
         } />
 
         <Route path="/net-worth" element={
+          <ProtectedRoute user={user}>
           <ErrorBoundary level="section">
+
             <NetWorthDashboardPage
               savingsAccounts={fd.savingsAccounts}
               expenses={fd.expenses}
@@ -519,10 +541,13 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               jobs={fd.jobs}
             />
           </ErrorBoundary>
+          </ProtectedRoute>
         } />
 
         <Route path="/analysis" element={
+          <ProtectedRoute user={user}>
           <ErrorBoundary level="section">
+
             <ComparativeAnalysisPage
               dataPoints={fd.current.dataPoints}
               baseDataPoints={fd.base?.dataPoints}
@@ -534,10 +559,13 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               monthlyBenefits={fd.current.monthlyBenefits}
             />
           </ErrorBoundary>
+          </ProtectedRoute>
         } />
 
         <Route path="/budget" element={
+          <ProtectedRoute user={user}>
           <ErrorBoundary level="section">
+
             <BudgetPage
               categoryBudgets={fd.categoryBudgets}
               onCategoryBudgetsChange={fd.onCategoryBudgetsChange}
@@ -548,16 +576,21 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               totalRunwayMonths={fd.current.totalRunwayMonths}
             />
           </ErrorBoundary>
+          </ProtectedRoute>
         } />
 
         <Route path="/dashboard" element={
+          <ProtectedRoute user={user}>
           <ErrorBoundary level="section">
             <DashboardPage />
           </ErrorBoundary>
+          </ProtectedRoute>
         } />
 
         <Route path="/settings" element={
+          <ProtectedRoute user={user}>
           <ErrorBoundary level="section">
+
             <UserProfilePage
               user={user}
               updateProfile={updateProfile}
@@ -583,19 +616,22 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               }}
             />
           </ErrorBoundary>
+          </ProtectedRoute>
         } />
-        </Route>
 
         <Route path="/admin" element={
-          <ProtectedRoute requireAdmin>
+          <ProtectedRoute user={user} requireAdmin>
+
             <SuperAdminPage />
           </ProtectedRoute>
         } />
         <Route path="/admin/tools" element={
-          <ProtectedRoute requireAdmin>
+          <ProtectedRoute user={user} requireAdmin>
             <SuperAdminToolsPage />
           </ProtectedRoute>
         } />
+
+
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
