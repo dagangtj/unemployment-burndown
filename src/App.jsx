@@ -34,7 +34,6 @@ const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'))
 const SuperAdminToolsPage = lazy(() => import('./pages/SuperAdminToolsPage'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 import OrgSetup from './components/auth/OrgSetup'
-import ProtectedRoute from './components/auth/ProtectedRoute'
 import AcceptInvite from './components/auth/AcceptInvite'
 const SuperAdminPage = lazy(() => import('./pages/SuperAdminPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
@@ -98,6 +97,7 @@ export default function App() {
               onForgotPassword={forgotPassword}
               mfaPending={mfaPending}
               error={authError}
+              returnTo={location.state?.from && location.state.from !== '/' ? location.state.from : null}
             />
       } />
 

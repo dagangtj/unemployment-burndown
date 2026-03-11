@@ -11,7 +11,8 @@ vi.mock('../../utils/apiClient', async () => {
 function renderWithRoutes({ user, requireAdmin, route = '/protected' } = {}) {
   return render(
     <Routes>
-      <Route path="/" element={<div>login page</div>} />
+      <Route path="/" element={<div>home page</div>} />
+      <Route path="/login" element={<div>login page</div>} />
       <Route
         path="/protected"
         element={
@@ -51,13 +52,13 @@ describe('ProtectedRoute', () => {
     apiClient.getToken.mockReturnValue('valid-token')
     renderWithRoutes({ user: { id: '1' }, requireAdmin: true })
     expect(screen.queryByText('secret content')).not.toBeInTheDocument()
-    expect(screen.getByText('login page')).toBeInTheDocument()
+    expect(screen.getByText('home page')).toBeInTheDocument()
   })
 
   it('redirects when requireAdmin and user is null', () => {
     apiClient.getToken.mockReturnValue('valid-token')
     renderWithRoutes({ user: null, requireAdmin: true })
     expect(screen.queryByText('secret content')).not.toBeInTheDocument()
-    expect(screen.getByText('login page')).toBeInTheDocument()
+    expect(screen.getByText('home page')).toBeInTheDocument()
   })
 })
