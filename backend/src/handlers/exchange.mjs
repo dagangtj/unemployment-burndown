@@ -1,6 +1,6 @@
 import { getPlaidClient } from '../lib/plaid.mjs'
 import { putPlaidItem, getPlaidItemsByUser, deletePlaidItem, isValidAccessToken } from '../lib/dynamo.mjs'
-import { readAccountsCache, writeAccountsCache } from '../lib/s3.mjs'
+import { readAccountsCache, writeAccountsCache, readDataJson, writeDataJson } from '../lib/s3.mjs'
 import { requireOrg } from '../lib/auth.mjs'
 import { ok, err } from '../lib/response.mjs'
 import { createRequestLogger } from '../lib/logger.mjs'
@@ -90,6 +90,55 @@ export async function handler(event) {
       } catch (cleanupErr) {
         const log = createRequestLogger('exchange', event)
         log.warn({ err: cleanupErr }, 'failed to clean stale items during exchange')
+      }
+    }
+
+    // ── Clear stale plaidAccountIds in data.json ──
+    // When stale items are cleaned up, capture which plaidAccountIds they owned
+    // and clear those references in data.json so the accounts are eligible for
+    // re-matching during the upcoming sync.
+    if (staleCleaned.length > 0 && user.orgId) {
+      try {
+        // Read the accounts cache BEFORE we overwrite it, to find stale account IDs
+        const cachedBefore = await readAccountsCache(user.orgId)
+        const staleAccountIds = new Set()
+        for (const ci of cachedBefore?.items || []) {
+          if (staleCleaned.includes(ci.itemId)) {
+            for (const acct of ci.accounts || []) {
+              if (acct.id) staleAccountIds.add(acct.id)
+            }
+          }
+        }
+
+        if (staleAccountIds.size > 0) {
+          const data = await readDataJson(user.orgId)
+          if (data?.state) {
+            let changed = false
+            for (const sa of data.state.savingsAccounts || []) {
+              if (sa.plaidAccountId && staleAccountIds.has(sa.plaidAccountId)) {
+                sa.plaidMask = sa.plaidMask || null  // preserve if already set
+                sa.plaidInstitutionId = institutionId
+                sa.plaidAccountId = null
+                changed = true
+              }
+            }
+            for (const cc of data.state.creditCards || []) {
+              if (cc.plaidAccountId && staleAccountIds.has(cc.plaidAccountId)) {
+                cc.plaidMask = cc.plaidMask || null
+                cc.plaidInstitutionId = institutionId
+                cc.plaidAccountId = null
+                changed = true
+              }
+            }
+            if (changed) {
+              data.savedAt = new Date().toISOString()
+              await writeDataJson(data, user.orgId)
+            }
+          }
+        }
+      } catch (clearErr) {
+        const log = createRequestLogger('exchange', event)
+        log.warn({ err: clearErr }, 'failed to clear stale plaidAccountIds in data.json')
       }
     }
 

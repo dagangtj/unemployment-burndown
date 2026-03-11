@@ -896,6 +896,21 @@ Resources:
             Path: /plaid/disconnect
             Method: post
 
+  DeleteAppAccountFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/deleteAppAccount.handler
+      CodeUri: .
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref S3Bucket
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /api/accounts/delete
+            Method: post
+
   PlaidBudgetFunction:
     Type: AWS::Serverless::Function
     Properties:

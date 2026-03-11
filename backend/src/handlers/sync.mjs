@@ -13,6 +13,8 @@ import {
   PlaidSyncCooldownError,
 } from '../lib/plaidBudget.mjs'
 import { mergeTransactionsIntoStatements } from '../lib/plaidStatements.mjs'
+import { matchAccounts, applyMatchResults } from '../lib/plaidAccountMatcher.mjs'
+import { migrateStatements } from '../lib/plaidStatementMigrator.mjs'
 
 /**
  * POST /plaid/sync
@@ -144,12 +146,28 @@ export async function handler(event) {
           limit:            acct.balances.limit,
         }
         allAccountUpdates.push(update)
+      }
 
-        // ── Map to existing data model ──
-        if (acct.type === 'depository') {
-          mapToSavingsAccount(state, data.plaidMeta, acct)
-        } else if (acct.type === 'credit') {
-          mapToCreditCard(state, data.plaidMeta, acct)
+      // ── Match Plaid accounts to existing app accounts ──
+      const institutionId = item.institutionId || null
+      const matchResults = matchAccounts(plaidAccounts, state, institutionId)
+      applyMatchResults(matchResults, plaidAccounts, state, institutionId)
+
+      // ── Migrate statements for re-matched accounts ──
+      for (const [newPlaidId, match] of matchResults) {
+        if (match.oldPlaidAccountId) {
+          try {
+            await migrateStatements(
+              user.orgId,
+              match.oldPlaidAccountId,
+              newPlaidId,
+              match.appAccount?.id
+            )
+          } catch (migErr) {
+            const log = createRequestLogger('sync', event)
+            log.warn({ err: migErr, oldId: match.oldPlaidAccountId, newId: newPlaidId },
+              'statement migration failed during sync')
+          }
         }
       }
 
@@ -266,96 +284,5 @@ export async function handler(event) {
       ? `Plaid error: ${plaidError.error_code} — ${plaidError.error_message}`
       : (error.message || 'An internal error occurred')
     return err(plaidError ? 400 : 500, detail)
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Mapping helpers
-// ---------------------------------------------------------------------------
-
-/**
- * Map a Plaid depository account to a savingsAccounts[] entry.
- * First tries to match by stored plaidAccountId, then by similar name.
- * Creates a new entry if no match found.
- */
-function mapToSavingsAccount(state, plaidMeta, plaidAcct) {
-  const plaidId = plaidAcct.account_id
-  const balance = plaidAcct.balances.available ?? plaidAcct.balances.current ?? 0
-
-  // 1. Match by plaidAccountId
-  let existing = state.savingsAccounts.find(a => a.plaidAccountId === plaidId)
-
-  // 2. Match by name (first time linking)
-  if (!existing) {
-    const plaidName = (plaidAcct.official_name || plaidAcct.name || '').toLowerCase()
-    existing = state.savingsAccounts.find(a =>
-      !a.plaidAccountId && a.name && plaidName.includes(a.name.toLowerCase())
-    )
-  }
-
-  if (existing) {
-    existing.amount = Math.round(balance * 100) / 100
-    existing.plaidAccountId = plaidId
-    existing.plaidLastSync  = new Date().toISOString()
-    if (plaidAcct.subtype) existing.plaidSubtype = plaidAcct.subtype
-  } else {
-    // Create new entry
-    const displayName = plaidAcct.official_name || plaidAcct.name || 'Linked Account'
-    const subtypeLabel = plaidAcct.subtype
-      ? ` (${plaidAcct.subtype.charAt(0).toUpperCase() + plaidAcct.subtype.slice(1)})`
-      : ''
-
-    state.savingsAccounts.push({
-      id:              Date.now() + Math.random(),
-      name:            `${displayName}${subtypeLabel}`,
-      amount:          Math.round(balance * 100) / 100,
-      active:          true,
-      assignedTo:      null,
-      plaidAccountId:  plaidId,
-      plaidLastSync:   new Date().toISOString(),
-      plaidSubtype:    plaidAcct.subtype || null,
-    })
-  }
-}
-
-/**
- * Map a Plaid credit account to a creditCards[] entry.
- * Same matching logic: plaidAccountId first, then name, then create.
- */
-function mapToCreditCard(state, plaidMeta, plaidAcct) {
-  const plaidId = plaidAcct.account_id
-  const balance = Math.abs(plaidAcct.balances.current ?? 0)
-  const limit   = plaidAcct.balances.limit ?? 0
-
-  // 1. Match by plaidAccountId
-  let existing = state.creditCards.find(c => c.plaidAccountId === plaidId)
-
-  // 2. Match by name
-  if (!existing) {
-    const plaidName = (plaidAcct.official_name || plaidAcct.name || '').toLowerCase()
-    existing = state.creditCards.find(c =>
-      !c.plaidAccountId && c.name && plaidName.includes(c.name.toLowerCase())
-    )
-  }
-
-  if (existing) {
-    existing.balance     = Math.round(balance * 100) / 100
-    existing.creditLimit = Math.round(limit * 100) / 100
-    existing.plaidAccountId = plaidId
-    existing.plaidLastSync  = new Date().toISOString()
-  } else {
-    const displayName = plaidAcct.official_name || plaidAcct.name || 'Linked Card'
-    state.creditCards.push({
-      id:              Date.now() + Math.random(),
-      name:            displayName,
-      balance:         Math.round(balance * 100) / 100,
-      minimumPayment:  0,
-      creditLimit:     Math.round(limit * 100) / 100,
-      apr:             0,
-      statementCloseDay: '',
-      assignedTo:      null,
-      plaidAccountId:  plaidId,
-      plaidLastSync:   new Date().toISOString(),
-    })
   }
 }
