@@ -34,6 +34,7 @@ const SuperAdminToolsPage = lazy(() => import('./pages/SuperAdminToolsPage'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 import OrgSetup from './components/auth/OrgSetup'
 import AcceptInvite from './components/auth/AcceptInvite'
+import ProtectedRoute from './components/auth/ProtectedRoute'
 const SuperAdminPage = lazy(() => import('./pages/SuperAdminPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 import ImpersonationBanner from './components/admin/ImpersonationBanner'
@@ -286,7 +287,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
       <Suspense fallback={<AppLoadingSkeleton />}>
       <Routes>
         <Route path="/" element={
-          <div className="xl:mr-[10rem]">
+          <ProtectedRoute><div className="xl:mr-[10rem]">
             <TableOfContents visibleSections={viewSettings.sections} />
             <div className="max-w-5xl mx-auto px-4 pt-4 flex items-center justify-between gap-3">
               <div className="flex-1 min-w-0">
@@ -395,11 +396,11 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
                 baseRunwayMonths={fd.base.totalRunwayMonths}
               />
             </ErrorBoundary>
-          </div>
+          </div></ProtectedRoute>
         } />
 
         <Route path="/credit-cards" element={
-          <ErrorBoundary level="section">
+          <ProtectedRoute><ErrorBoundary level="section">
           <CreditCardHubPage
             creditCards={fd.creditCards}
             people={fd.people}
@@ -430,11 +431,11 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
             statementIndex={fd.statementIndex}
             onStatementsRefresh={fd.refreshStatementIndex}
           />
-          </ErrorBoundary>
+          </ErrorBoundary></ProtectedRoute>
         } />
 
         <Route path="/job-scenarios" element={
-          <ErrorBoundary level="section">
+          <ProtectedRoute><ErrorBoundary level="section">
             <JobScenariosPage
               jobScenarios={fd.jobScenarios}
               onJobScenariosChange={fd.onJobScenariosChange}
@@ -445,21 +446,21 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               monthlyInvestments={fd.current.monthlyInvestments}
               currentNetBurn={fd.current.currentNetBurn}
             />
-          </ErrorBoundary>
+          </ErrorBoundary></ProtectedRoute>
         } />
 
         <Route path="/retirement" element={
-          <ErrorBoundary level="section">
+          <ProtectedRoute><ErrorBoundary level="section">
             <RetirementPage
               retirement={fd.retirement}
               onRetirementChange={fd.onRetirementChange}
               people={fd.people}
             />
-          </ErrorBoundary>
+          </ErrorBoundary></ProtectedRoute>
         } />
 
         <Route path="/goals" element={
-          <ErrorBoundary level="section">
+          <ProtectedRoute><ErrorBoundary level="section">
             <GoalsPage
               goals={fd.goals}
               onGoalsChange={fd.onGoalsChange}
@@ -468,11 +469,11 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               creditCards={fd.creditCards}
               people={fd.people}
             />
-          </ErrorBoundary>
+          </ErrorBoundary></ProtectedRoute>
         } />
 
         <Route path="/net-worth" element={
-          <ErrorBoundary level="section">
+          <ProtectedRoute><ErrorBoundary level="section">
             <NetWorthDashboardPage
               savingsAccounts={fd.savingsAccounts}
               expenses={fd.expenses}
@@ -486,11 +487,11 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               monthlyBenefits={fd.current.monthlyBenefits}
               jobs={fd.jobs}
             />
-          </ErrorBoundary>
+          </ErrorBoundary></ProtectedRoute>
         } />
 
         <Route path="/analysis" element={
-          <ErrorBoundary level="section">
+          <ProtectedRoute><ErrorBoundary level="section">
             <ComparativeAnalysisPage
               dataPoints={fd.current.dataPoints}
               baseDataPoints={fd.base?.dataPoints}
@@ -501,11 +502,11 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               currentNetBurn={fd.current.currentNetBurn}
               monthlyBenefits={fd.current.monthlyBenefits}
             />
-          </ErrorBoundary>
+          </ErrorBoundary></ProtectedRoute>
         } />
 
         <Route path="/budget" element={
-          <ErrorBoundary level="section">
+          <ProtectedRoute><ErrorBoundary level="section">
             <BudgetPage
               categoryBudgets={fd.categoryBudgets}
               onCategoryBudgetsChange={fd.onCategoryBudgetsChange}
@@ -515,17 +516,17 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               currentNetBurn={fd.current.currentNetBurn}
               totalRunwayMonths={fd.current.totalRunwayMonths}
             />
-          </ErrorBoundary>
+          </ErrorBoundary></ProtectedRoute>
         } />
 
         <Route path="/dashboard" element={
-          <ErrorBoundary level="section">
+          <ProtectedRoute><ErrorBoundary level="section">
             <DashboardPage />
-          </ErrorBoundary>
+          </ErrorBoundary></ProtectedRoute>
         } />
 
         <Route path="/settings" element={
-          <ErrorBoundary level="section">
+          <ProtectedRoute><ErrorBoundary level="section">
             <UserProfilePage
               user={user}
               updateProfile={updateProfile}
@@ -550,12 +551,12 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
                 transactions: fd.effectiveTransactions,
               }}
             />
-          </ErrorBoundary>
+          </ErrorBoundary></ProtectedRoute>
         } />
         {user?.isSuperAdmin && (
           <>
-            <Route path="/admin" element={<SuperAdminPage />} />
-            <Route path="/admin/tools" element={<SuperAdminToolsPage />} />
+            <Route path="/admin" element={<ProtectedRoute><SuperAdminPage /></ProtectedRoute>} />
+            <Route path="/admin/tools" element={<ProtectedRoute><SuperAdminToolsPage /></ProtectedRoute>} />
           </>
         )}
 
