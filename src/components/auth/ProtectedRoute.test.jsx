@@ -88,4 +88,32 @@ describe('ProtectedRoute', () => {
     )
     expect(screen.getByText('Admin Panel')).toBeInTheDocument()
   })
+
+  it('renders child routes via Outlet when used as layout route', () => {
+    useAuth.mockReturnValue({ authed: true, user: { id: '1' }, loading: false })
+    window.history.pushState({}, '', '/protected/nested')
+    render(
+      <Routes>
+        <Route element={<ProtectedRoute />}>
+          <Route path="/protected/nested" element={<div>Nested Content</div>} />
+        </Route>
+      </Routes>
+    )
+    expect(screen.getByText('Nested Content')).toBeInTheDocument()
+  })
+
+  it('redirects child routes via Outlet when not authed', () => {
+    useAuth.mockReturnValue({ authed: false, user: null, loading: false })
+    window.history.pushState({}, '', '/protected/nested')
+    render(
+      <Routes>
+        <Route path="/" element={<div>Login Page</div>} />
+        <Route element={<ProtectedRoute />}>
+          <Route path="/protected/nested" element={<div>Nested Content</div>} />
+        </Route>
+      </Routes>
+    )
+    expect(screen.queryByText('Nested Content')).not.toBeInTheDocument()
+    expect(screen.getByText('Login Page')).toBeInTheDocument()
+  })
 })

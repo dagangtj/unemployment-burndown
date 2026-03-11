@@ -1,18 +1,27 @@
-import { Navigate, useLocation } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { useAuth } from '../../hooks/useAuth'
 
 /**
  * Route guard that redirects unauthenticated users to the login screen.
  * Preserves the attempted URL so users can be redirected back after login.
  *
+ * Usage as a layout route (wraps child routes via Outlet):
+ *   <Route element={<ProtectedRoute />}>
+ *     <Route path="/dashboard" element={<Dashboard />} />
+ *   </Route>
+ *
+ * Usage as a wrapper (wraps children directly):
+ *   <ProtectedRoute><Dashboard /></ProtectedRoute>
+ *
  * For admin-only routes, pass `requireAdmin` to also check `user.isSuperAdmin`.
  */
-export default function ProtectedRoute({ authed, user, loading, requireAdmin, children }) {
+export default function ProtectedRoute({ requireAdmin, children }) {
+  const { authed, user, loading } = useAuth()
   const location = useLocation()
 
   if (loading) return null
 
   if (!authed) {
-    // Navigate to "/" (which shows LoginScreen) with the return path in state
     return <Navigate to="/" state={{ from: location }} replace />
   }
 
@@ -20,5 +29,5 @@ export default function ProtectedRoute({ authed, user, loading, requireAdmin, ch
     return <Navigate to="/" replace />
   }
 
-  return children
+  return children || <Outlet />
 }

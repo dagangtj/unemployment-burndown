@@ -316,6 +316,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
       <div id="main-content" className={`${globalSidebarCollapsed ? 'xl:ml-[3.75rem]' : 'xl:ml-[17rem]'} transition-[margin] duration-200`}>
       <Suspense fallback={<AppLoadingSkeleton />}>
       <Routes>
+        <Route element={<ProtectedRoute />}>
         <Route path="/" element={
           <div className="xl:mr-[10rem]">
             <TableOfContents visibleSections={viewSettings.sections} />
@@ -583,6 +584,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
             />
           </ErrorBoundary>
         } />
+        </Route>
 
         <Route path="/admin" element={
           <ProtectedRoute requireAdmin>
