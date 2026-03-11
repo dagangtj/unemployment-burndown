@@ -4,6 +4,7 @@ import dayjs from 'dayjs'
 import { DEFAULTS } from './constants/defaults'
 import { useAuth } from './hooks/useAuth'
 import LoginScreen from './components/auth/LoginScreen'
+import ProtectedRoute from './components/auth/ProtectedRoute'
 import Header from './components/layout/Header'
 import TemplateManager from './components/templates/TemplateManager'
 import PersonFilter from './components/people/PersonFilter'
@@ -93,6 +94,7 @@ export default function App() {
       onForgotPassword={forgotPassword}
       mfaPending={mfaPending}
       error={authError}
+      returnTo={location.pathname !== '/' ? location.pathname : null}
     />
   )
 
@@ -552,12 +554,16 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
             />
           </ErrorBoundary>
         } />
-        {user?.isSuperAdmin && (
-          <>
-            <Route path="/admin" element={<SuperAdminPage />} />
-            <Route path="/admin/tools" element={<SuperAdminToolsPage />} />
-          </>
-        )}
+        <Route path="/admin" element={
+          <ProtectedRoute user={user} requiredRole="superAdmin">
+            <SuperAdminPage />
+          </ProtectedRoute>
+        } />
+        <Route path="/admin/tools" element={
+          <ProtectedRoute user={user} requiredRole="superAdmin">
+            <SuperAdminToolsPage />
+          </ProtectedRoute>
+        } />
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
