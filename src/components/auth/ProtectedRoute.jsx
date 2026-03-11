@@ -1,17 +1,21 @@
 import { Navigate, useLocation } from 'react-router-dom'
-import AppLoadingSkeleton from '../common/AppLoadingSkeleton'
+import { getToken } from '../../utils/apiClient'
 
 /**
- * Route-level auth guard. Redirects unauthenticated users to /login,
- * preserving the attempted URL so they can be sent back after login.
+ * Route-level auth guard. Redirects to "/" (login screen) if the session
+ * token is missing (e.g. expired or cleared by another tab).
+ *
+ * Pass `requireAdmin` to restrict access to superAdmin users.
  */
-export default function ProtectedRoute({ authed, loading, children }) {
+export default function ProtectedRoute({ children, requireAdmin, user }) {
   const location = useLocation()
 
-  if (loading) return <AppLoadingSkeleton />
+  if (!getToken()) {
+    return <Navigate to="/" state={{ from: location }} replace />
+  }
 
-  if (!authed) {
-    return <Navigate to="/login" state={{ from: location }} replace />
+  if (requireAdmin && !user?.isSuperAdmin) {
+    return <Navigate to="/" replace />
   }
 
   return children
