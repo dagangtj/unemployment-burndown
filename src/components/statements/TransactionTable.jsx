@@ -1,5 +1,6 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
+import { useReactTable, getCoreRowModel, flexRender } from '@tanstack/react-table'
 import { ArrowUpDown, ArrowUp, ArrowDown, Link2, CreditCard, ArrowLeftRight, Briefcase, Tag, Filter, X, ChevronRight, Download } from 'lucide-react'
 import { formatCurrency } from '../../utils/formatters'
 import { STATEMENT_CATEGORIES, findCategory, resolveCategory, getParentCategoryKey } from '../../constants/categories'
@@ -55,6 +56,20 @@ function getPaymentMethod(txn) {
   if (isAchLike) return { label: 'ACH', color: '#8b5cf6' }
   if (txn.accountType === 'depository') return { label: 'Bank', color: '#06b6d4' }
   return { label: 'CC', color: '#f97316' }
+}
+
+function SortableHeader({ field, label, table }) {
+  const { toggleSort, sortField, sortDir } = table.options.meta
+  const icon = sortField !== field
+    ? <ArrowUpDown size={12} strokeWidth={1.75} style={{ color: 'var(--text-faint)', display: 'inline', verticalAlign: 'middle' }} />
+    : sortDir === 'asc'
+      ? <ArrowUp size={12} strokeWidth={2} style={{ color: 'var(--accent-blue)', display: 'inline', verticalAlign: 'middle' }} />
+      : <ArrowDown size={12} strokeWidth={2} style={{ color: 'var(--accent-blue)', display: 'inline', verticalAlign: 'middle' }} />
+  return (
+    <button type="button" onClick={() => toggleSort(field)} className="cursor-pointer select-none" style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', font: 'inherit', textTransform: 'inherit', letterSpacing: 'inherit' }}>
+      {label} {icon}
+    </button>
+  )
 }
 
 export default function TransactionTable({
@@ -266,12 +281,446 @@ export default function TransactionTable({
     else { setSortField(field); setSortDir('desc') }
   }
 
-  const SortIcon = ({ field }) => {
-    if (sortField !== field) return <ArrowUpDown size={12} strokeWidth={1.75} style={{ color: 'var(--text-faint)', display: 'inline', verticalAlign: 'middle' }} />
-    return sortDir === 'asc'
-      ? <ArrowUp size={12} strokeWidth={2} style={{ color: 'var(--accent-blue)', display: 'inline', verticalAlign: 'middle' }} />
-      : <ArrowDown size={12} strokeWidth={2} style={{ color: 'var(--accent-blue)', display: 'inline', verticalAlign: 'middle' }} />
-  }
+  // @tanstack/react-table column definitions
+  const columns = useMemo(() => {
+    const cols = [
+      {
+        id: 'date',
+        accessorKey: 'date',
+        size: 90,
+        minSize: 70,
+        maxSize: 120,
+        meta: {
+          thClassName: 'text-left px-3 py-2',
+          tdClassName: 'px-3 py-2 tabular-nums whitespace-nowrap',
+          tdStyle: { color: 'var(--text-muted)' },
+        },
+        header: ({ table: tbl }) => <SortableHeader field="date" label="Date" table={tbl} />,
+        cell: ({ row }) => {
+          const txn = row.original
+          return txn.date
+            ? new Date(txn.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+            : '—'
+        },
+      },
+      {
+        id: 'merchant',
+        accessorFn: row => row.merchantName || row.description || '',
+        size: 300,
+        minSize: 180,
+        maxSize: 500,
+        meta: {
+          thClassName: 'text-left px-3 py-2',
+          tdClassName: 'px-3 py-2 overflow-hidden text-ellipsis whitespace-nowrap',
+          tdStyle: { color: 'var(--text-primary)' },
+        },
+        header: ({ table: tbl }) => <SortableHeader field="merchant" label="Merchant" table={tbl} />,
+        cell: ({ row, table: tbl }) => {
+          const txn = row.original
+          const { onOpenCCPicklist, pairLookup } = tbl.options.meta
+          return (
+            <>
+              {txn.merchantName || txn.description || '—'}
+              {txn.pending && (
+                <span className="ml-1 text-[10px] italic" style={{ color: 'var(--text-muted)' }}>
+                  pending
+                </span>
+              )}
+              {isCCPayment(txn) && (
+                onOpenCCPicklist ? (
+                  <button
+                    onClick={e => { e.stopPropagation(); onOpenCCPicklist(txn) }}
+                    className="ml-1.5 inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full transition-colors cursor-pointer"
+                    style={{ background: 'rgba(251, 146, 60, 0.15)', color: '#fb923c' }}
+                    title="View statement breakdown for this CC payment"
+                  >
+                    <CreditCard size={9} strokeWidth={2} />
+                    CC Pmt
+                  </button>
+                ) : (
+                  <span
+                    className="ml-1.5 inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full"
+                    style={{ background: 'rgba(251, 146, 60, 0.15)', color: '#fb923c' }}
+                    title="Credit card payment detected"
+                  >
+                    <CreditCard size={9} strokeWidth={2} />
+                    CC Pmt
+                  </span>
+                )
+              )}
+              {isInternalTransfer(txn) && !isCCPayment(txn) && (() => {
+                const pairInfo = pairLookup?.get(txn.id)
+                return pairInfo ? (
+                  <span
+                    className="ml-1.5 inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full"
+                    style={{ background: 'rgba(96, 165, 250, 0.15)', color: '#60a5fa' }}
+                    title={`Paired transfer with ${pairInfo.counterpart.accountName || 'another account'} (${pairInfo.counterpart.date})`}
+                  >
+                    <ArrowLeftRight size={9} strokeWidth={2} />
+                    Paired
+                  </span>
+                ) : (
+                  <span
+                    className="ml-1.5 inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full"
+                    style={{ background: 'rgba(148, 163, 184, 0.15)', color: '#94a3b8' }}
+                    title="Internal transfer between your own accounts"
+                  >
+                    <ArrowLeftRight size={9} strokeWidth={2} />
+                    Transfer
+                  </span>
+                )
+              })()}
+            </>
+          )
+        },
+      },
+      {
+        id: 'category',
+        accessorFn: row => row.category,
+        size: 160,
+        minSize: 120,
+        maxSize: 220,
+        meta: {
+          thClassName: 'text-left px-3 py-2',
+          tdClassName: 'px-3 py-2 relative overflow-visible',
+        },
+        header: 'Category',
+        cell: ({ row, table: tbl }) => {
+          const txn = row.original
+          const cat = findCategory(txn.category)
+          const {
+            categoryDropdownTxnId, setCategoryDropdownTxnId, categoryDropdownRef,
+            setPayrollDropdownTxnId, onTransactionOverride, handleCategoryChange,
+          } = tbl.options.meta
+
+          if (!onTransactionOverride) {
+            return cat ? (
+              <span
+                className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full"
+                style={{ background: cat.color + '20', color: cat.color }}
+              >
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: cat.color }} />
+                {cat.label}
+              </span>
+            ) : null
+          }
+
+          return (
+            <>
+              <button
+                onClick={e => {
+                  e.stopPropagation()
+                  setPayrollDropdownTxnId(null)
+                  setCategoryDropdownTxnId(categoryDropdownTxnId === txn.id ? null : txn.id)
+                }}
+                className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full cursor-pointer transition-opacity hover:opacity-80"
+                style={cat
+                  ? { background: cat.color + '20', color: cat.color }
+                  : { background: 'rgba(107,114,128,0.15)', color: 'var(--text-muted)' }
+                }
+                title="Change category"
+              >
+                {cat ? (
+                  <>
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: cat.color }} />
+                    {cat.label}
+                  </>
+                ) : (
+                  <>
+                    <Tag size={10} strokeWidth={1.5} />
+                    <span>Uncategorized</span>
+                  </>
+                )}
+              </button>
+              {categoryDropdownTxnId === txn.id && (
+                <div
+                  ref={categoryDropdownRef}
+                  className="absolute left-0 top-full z-50 mt-1 rounded-lg shadow-lg py-1 min-w-[200px] max-h-[320px] overflow-y-auto"
+                  style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}
+                >
+                  <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                    Select category
+                  </div>
+                  {STATEMENT_CATEGORIES.map(c => {
+                    const resolvedTxnCat = resolveCategory(txn.category || 'other_general')
+                    const txnParent = getParentCategoryKey(resolvedTxnCat)
+                    const isParentSelected = txnParent === c.key
+                    const generalKey = c.key + '_general'
+                    const isGeneralSelected = resolvedTxnCat === generalKey
+                    return (
+                      <div key={c.key}>
+                        <button
+                          onClick={e => {
+                            e.stopPropagation()
+                            handleCategoryChange(txn, generalKey)
+                          }}
+                          className="w-full text-left px-3 py-1.5 text-xs transition-colors flex items-center gap-2"
+                          style={{
+                            color: isGeneralSelected ? c.color : 'var(--text-primary)',
+                            background: isGeneralSelected ? c.color + '18' : 'transparent',
+                          }}
+                          onMouseEnter={e => { if (!isGeneralSelected) e.currentTarget.style.background = 'var(--bg-hover, rgba(255,255,255,0.05))' }}
+                          onMouseLeave={e => { e.currentTarget.style.background = isGeneralSelected ? c.color + '18' : 'transparent' }}
+                        >
+                          <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: c.color }} />
+                          <span className="truncate">{c.label}</span>
+                        </button>
+                        {isParentSelected && c.subCategories.filter(s => s.key !== generalKey).map(sub => {
+                          const isSubSel = resolvedTxnCat === sub.key
+                          return (
+                            <button
+                              key={sub.key}
+                              onClick={e => {
+                                e.stopPropagation()
+                                handleCategoryChange(txn, sub.key)
+                              }}
+                              className="w-full text-left pl-7 pr-3 py-1 text-[11px] transition-colors flex items-center gap-2"
+                              style={{
+                                color: isSubSel ? sub.color : 'var(--text-secondary)',
+                                background: isSubSel ? sub.color + '18' : 'transparent',
+                              }}
+                              onMouseEnter={e => { if (!isSubSel) e.currentTarget.style.background = 'var(--bg-hover, rgba(255,255,255,0.05))' }}
+                              onMouseLeave={e => { e.currentTarget.style.background = isSubSel ? sub.color + '18' : 'transparent' }}
+                            >
+                              <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: sub.color }} />
+                              <span className="truncate">{sub.label}</span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </>
+          )
+        },
+      },
+      {
+        id: 'payment',
+        size: 130,
+        minSize: 90,
+        maxSize: 170,
+        meta: {
+          thClassName: 'text-left px-3 py-2',
+          tdClassName: 'px-3 py-2 whitespace-nowrap',
+        },
+        header: 'Payment',
+        cell: ({ row }) => {
+          const txn = row.original
+          const payMethod = getPaymentMethod(txn)
+          return (
+            <div className="flex items-center gap-1.5">
+              {payMethod ? (
+                <span
+                  className="text-[10px] px-1.5 py-0.5 rounded font-medium"
+                  style={{ background: payMethod.color + '20', color: payMethod.color }}
+                >
+                  {payMethod.label}
+                </span>
+              ) : null}
+              {txn.cardLastFour ? (
+                <span className="text-[11px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                  ••••{txn.cardLastFour}
+                </span>
+              ) : !payMethod ? (
+                <span className="text-[11px]" style={{ color: 'var(--text-faint)' }}>—</span>
+              ) : null}
+            </div>
+          )
+        },
+      },
+      {
+        id: 'amount',
+        accessorKey: 'amount',
+        size: 110,
+        minSize: 80,
+        maxSize: 150,
+        meta: {
+          thClassName: 'text-right px-3 py-2',
+          tdClassName: 'px-3 py-2 text-right tabular-nums font-medium whitespace-nowrap',
+        },
+        header: ({ table: tbl }) => <SortableHeader field="amount" label="Amount" table={tbl} />,
+        cell: ({ row }) => {
+          const txn = row.original
+          return (
+            <span style={{ color: txn.amount < 0 ? 'var(--accent-emerald)' : 'var(--text-primary)' }}>
+              {txn.amount < 0 ? '-' : ''}{formatCurrency(Math.abs(txn.amount))}
+            </span>
+          )
+        },
+      },
+    ]
+
+    if (hasLinking) {
+      cols.push({
+        id: 'link',
+        size: 40,
+        minSize: 40,
+        maxSize: 40,
+        enableResizing: false,
+        meta: {
+          thClassName: 'px-2 py-2 text-center',
+          tdClassName: 'px-2 py-2 text-center',
+        },
+        header: () => <Link2 size={12} style={{ display: 'inline', verticalAlign: 'middle' }} />,
+        cell: ({ row, table: tbl }) => {
+          const txn = row.original
+          const { onOpenLinkModal, txnToOverviewMap } = tbl.options.meta
+          const linkedKey = txnToOverviewMap ? txnToOverviewMap[txn.id] : null
+          return (
+            <button
+              onClick={() => onOpenLinkModal(txn)}
+              title={linkedKey ? 'Linked — click to manage' : 'Link to overview item'}
+              className="inline-flex items-center justify-center w-6 h-6 rounded-full transition-colors"
+              style={{
+                color: linkedKey ? 'var(--accent-blue)' : 'var(--text-muted)',
+                background: linkedKey ? 'color-mix(in srgb, var(--accent-blue) 12%, transparent)' : 'transparent',
+              }}
+            >
+              <Link2 size={13} strokeWidth={linkedKey ? 2.2 : 1.5} />
+            </button>
+          )
+        },
+      })
+    }
+
+    if (hasPayrollTagging) {
+      cols.push({
+        id: 'payroll',
+        size: 70,
+        minSize: 70,
+        maxSize: 100,
+        meta: {
+          thClassName: 'px-2 py-2 text-center',
+          tdClassName: 'px-2 py-2 text-center relative',
+        },
+        header: 'Payroll',
+        cell: ({ row, table: tbl }) => {
+          const txn = row.original
+          const {
+            transactionOverrides, onTransactionOverride, jobs,
+            payrollDropdownTxnId, setPayrollDropdownTxnId, payrollDropdownRef,
+            setCategoryDropdownTxnId,
+          } = tbl.options.meta
+          const override = transactionOverrides[txn.id] || {}
+          const isPayroll = override.isPayroll
+          const taggedJob = isPayroll && override.payrollJobId
+            ? jobs.find(j => (j.jobId || j.id) === override.payrollJobId)
+            : null
+          const isDropdownOpen = payrollDropdownTxnId === txn.id
+          return (
+            <>
+              {isPayroll ? (
+                <button
+                  onClick={e => { e.stopPropagation(); setCategoryDropdownTxnId(null); setPayrollDropdownTxnId(isDropdownOpen ? null : txn.id) }}
+                  className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full transition-colors cursor-pointer"
+                  style={{ background: 'rgba(34, 197, 94, 0.15)', color: '#22c55e' }}
+                  title={taggedJob ? `Payroll: ${taggedJob.title || taggedJob.employer}` : 'Payroll tagged'}
+                >
+                  <Briefcase size={9} strokeWidth={2} />
+                  {taggedJob ? (taggedJob.title || taggedJob.employer).slice(0, 8) : 'Payroll'}
+                </button>
+              ) : (
+                <button
+                  onClick={e => { e.stopPropagation(); setCategoryDropdownTxnId(null); setPayrollDropdownTxnId(isDropdownOpen ? null : txn.id) }}
+                  className="inline-flex items-center justify-center w-6 h-6 rounded-full transition-colors"
+                  style={{ color: 'var(--text-muted)', background: 'transparent' }}
+                  title="Tag as payroll"
+                >
+                  <Briefcase size={13} strokeWidth={1.5} />
+                </button>
+              )}
+              {isDropdownOpen && (
+                <div
+                  ref={payrollDropdownRef}
+                  className="absolute right-0 top-full z-50 mt-1 rounded-lg shadow-lg py-1 min-w-[180px]"
+                  style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}
+                >
+                  <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                    Tag as payroll
+                  </div>
+                  {jobs.map(job => {
+                    const jid = job.jobId || job.id
+                    const isSelected = isPayroll && override.payrollJobId === jid
+                    return (
+                      <button
+                        key={jid}
+                        onClick={e => {
+                          e.stopPropagation()
+                          onTransactionOverride(txn.id, { isPayroll: true, payrollJobId: jid }, txn.statementId)
+                          setPayrollDropdownTxnId(null)
+                        }}
+                        className="w-full text-left px-3 py-1.5 text-xs transition-colors flex items-center gap-2"
+                        style={{
+                          color: isSelected ? 'var(--accent-emerald)' : 'var(--text-primary)',
+                          background: isSelected ? 'color-mix(in srgb, var(--accent-emerald) 10%, transparent)' : 'transparent',
+                        }}
+                        onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-hover, rgba(255,255,255,0.05))'}
+                        onMouseLeave={e => e.currentTarget.style.background = isSelected ? 'color-mix(in srgb, var(--accent-emerald) 10%, transparent)' : 'transparent'}
+                      >
+                        <Briefcase size={11} strokeWidth={1.5} />
+                        <span className="truncate">{job.title || job.employer || 'Untitled'}</span>
+                        {job.employer && job.title && (
+                          <span className="text-[10px] ml-auto" style={{ color: 'var(--text-muted)' }}>{job.employer}</span>
+                        )}
+                      </button>
+                    )
+                  })}
+                  {isPayroll && (
+                    <>
+                      <div className="mx-2 my-1" style={{ borderTop: '1px solid var(--border-subtle)' }} />
+                      <button
+                        onClick={e => {
+                          e.stopPropagation()
+                          onTransactionOverride(txn.id, { isPayroll: false, payrollJobId: null }, txn.statementId)
+                          setPayrollDropdownTxnId(null)
+                        }}
+                        className="w-full text-left px-3 py-1.5 text-xs transition-colors"
+                        style={{ color: 'var(--accent-red, #ef4444)' }}
+                        onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-hover, rgba(255,255,255,0.05))'}
+                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                      >
+                        Remove payroll tag
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </>
+          )
+        },
+      })
+    }
+
+    return cols
+  }, [hasLinking, hasPayrollTagging])
+
+  const table = useReactTable({
+    data: sorted,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+    columnResizeMode: 'onChange',
+    meta: {
+      toggleSort,
+      sortField,
+      sortDir,
+      categoryDropdownTxnId,
+      setCategoryDropdownTxnId,
+      categoryDropdownRef,
+      payrollDropdownTxnId,
+      setPayrollDropdownTxnId,
+      payrollDropdownRef,
+      handleCategoryChange,
+      onTransactionOverride,
+      transactionOverrides,
+      onOpenLinkModal,
+      onOpenCCPicklist,
+      txnToOverviewMap,
+      pairLookup,
+      jobs,
+    },
+  })
 
   const hasActiveFilters = filterCategories.size > 0 || filterAccount || searchTerm || minAmount || maxAmount
 
@@ -583,374 +1032,73 @@ export default function TransactionTable({
           className="overflow-auto"
           style={{ maxHeight: 600 }}
         >
-        <table className="w-full text-sm" style={{ tableLayout: 'fixed' }}>
+        <table className="w-full text-sm" style={{ width: table.getTotalSize(), tableLayout: 'fixed' }}>
           <thead style={{ position: 'sticky', top: 0, zIndex: 10 }}>
-            <tr style={{ background: 'var(--bg-subtle, var(--bg-card))', borderBottom: '1px solid var(--border-subtle)' }}>
-              <th
-                className="text-left px-3 py-2"
-                style={{ color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', width: '10%' }}
-              >
-                <button type="button" onClick={() => toggleSort('date')} className="cursor-pointer select-none" style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', font: 'inherit', textTransform: 'inherit', letterSpacing: 'inherit' }}>
-                  Date <SortIcon field="date" />
-                </button>
-              </th>
-              <th
-                className="text-left px-3 py-2"
-                style={{ color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}
-              >
-                <button type="button" onClick={() => toggleSort('merchant')} className="cursor-pointer select-none" style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', font: 'inherit', textTransform: 'inherit', letterSpacing: 'inherit' }}>
-                  Merchant <SortIcon field="merchant" />
-                </button>
-              </th>
-              <th
-                className="text-left px-3 py-2"
-                style={{ color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', width: '14%' }}
-              >
-                Category
-              </th>
-              <th
-                className="text-left px-3 py-2"
-                style={{ color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', width: '12%' }}
-              >
-                Payment
-              </th>
-              <th
-                className="text-right px-3 py-2"
-                style={{ color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', width: '10%' }}
-              >
-                <button type="button" onClick={() => toggleSort('amount')} className="cursor-pointer select-none" style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', font: 'inherit', textTransform: 'inherit', letterSpacing: 'inherit' }}>
-                  Amount <SortIcon field="amount" />
-                </button>
-              </th>
-              {hasLinking && (
-                <th
-                  className="px-2 py-2 text-center"
-                  style={{ color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', width: 40 }}
-                >
-                  <Link2 size={12} style={{ display: 'inline', verticalAlign: 'middle' }} />
-                </th>
-              )}
-              {hasPayrollTagging && (
-                <th
-                  className="px-2 py-2 text-center"
-                  style={{ color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', width: 70 }}
-                >
-                  Payroll
-                </th>
-              )}
-            </tr>
+            {table.getHeaderGroups().map(headerGroup => (
+              <tr key={headerGroup.id} style={{ background: 'var(--bg-subtle, var(--bg-card))', borderBottom: '1px solid var(--border-subtle)' }}>
+                {headerGroup.headers.map(header => (
+                  <th
+                    key={header.id}
+                    className={header.column.columnDef.meta?.thClassName || 'text-left px-3 py-2'}
+                    style={{
+                      color: 'var(--text-muted)',
+                      fontWeight: 600,
+                      fontSize: '0.7rem',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.05em',
+                      width: header.getSize(),
+                      position: 'relative',
+                    }}
+                  >
+                    {flexRender(header.column.columnDef.header, header.getContext())}
+                    {header.column.getCanResize() && (
+                      <div
+                        onMouseDown={header.getResizeHandler()}
+                        onTouchStart={header.getResizeHandler()}
+                        className="absolute right-0 top-0 h-full w-1.5 cursor-col-resize select-none touch-none"
+                        style={{
+                          background: header.column.getIsResizing() ? 'var(--accent-blue)' : 'transparent',
+                        }}
+                        onMouseEnter={e => { if (!header.column.getIsResizing()) e.currentTarget.style.background = 'var(--border-subtle)' }}
+                        onMouseLeave={e => { if (!header.column.getIsResizing()) e.currentTarget.style.background = 'transparent' }}
+                      />
+                    )}
+                  </th>
+                ))}
+              </tr>
+            ))}
           </thead>
           <tbody>
             {rowVirtualizer.getVirtualItems().length > 0 && (
               <tr>
-                <td style={{ height: rowVirtualizer.getVirtualItems()[0].start, padding: 0 }} colSpan={999} />
+                <td style={{ height: rowVirtualizer.getVirtualItems()[0].start, padding: 0 }} colSpan={columns.length} />
               </tr>
             )}
             {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-              const i = virtualRow.index
-              const txn = sorted[i]
-              const cat = findCategory(txn.category)
-              const linkedKey = hasLinking && txnToOverviewMap ? txnToOverviewMap[txn.id] : null
-              const payMethod = getPaymentMethod(txn)
+              const row = table.getRowModel().rows[virtualRow.index]
+              if (!row) return null
               return (
                 <tr
-                  key={txn.id || i}
+                  key={row.id}
                   data-index={virtualRow.index}
                   ref={rowVirtualizer.measureElement}
                   style={{
                     borderBottom: '1px solid var(--border-subtle)',
-                    background: i % 2 === 0 ? 'transparent' : 'var(--bg-subtle, rgba(255,255,255,0.02))',
+                    background: virtualRow.index % 2 === 0 ? 'transparent' : 'var(--bg-subtle, rgba(255,255,255,0.02))',
                   }}
                 >
-                  <td className="px-3 py-2 tabular-nums whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
-                    {txn.date ? new Date(txn.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'}
-                  </td>
-                  <td className="px-3 py-2 overflow-hidden" style={{ color: 'var(--text-primary)' }}>
-                    <div className="truncate">
-                    {txn.merchantName || txn.description || '—'}
-                    {txn.pending && (
-                      <span className="ml-1 text-[10px] italic" style={{ color: 'var(--text-muted)' }}>
-                        pending
-                      </span>
-                    )}
-                    {isCCPayment(txn) && (
-                      onOpenCCPicklist ? (
-                        <button
-                          onClick={e => { e.stopPropagation(); onOpenCCPicklist(txn) }}
-                          className="ml-1.5 inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full transition-colors cursor-pointer"
-                          style={{ background: 'rgba(251, 146, 60, 0.15)', color: '#fb923c' }}
-                          title="View statement breakdown for this CC payment"
-                        >
-                          <CreditCard size={9} strokeWidth={2} />
-                          CC Pmt
-                        </button>
-                      ) : (
-                        <span
-                          className="ml-1.5 inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full"
-                          style={{ background: 'rgba(251, 146, 60, 0.15)', color: '#fb923c' }}
-                          title="Credit card payment detected"
-                        >
-                          <CreditCard size={9} strokeWidth={2} />
-                          CC Pmt
-                        </span>
-                      )
-                    )}
-                    {isInternalTransfer(txn) && !isCCPayment(txn) && (() => {
-                      const pairInfo = pairLookup?.get(txn.id)
-                      return pairInfo ? (
-                        <span
-                          className="ml-1.5 inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full"
-                          style={{ background: 'rgba(96, 165, 250, 0.15)', color: '#60a5fa' }}
-                          title={`Paired transfer with ${pairInfo.counterpart.accountName || 'another account'} (${pairInfo.counterpart.date})`}
-                        >
-                          <ArrowLeftRight size={9} strokeWidth={2} />
-                          Paired
-                        </span>
-                      ) : (
-                        <span
-                          className="ml-1.5 inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full"
-                          style={{ background: 'rgba(148, 163, 184, 0.15)', color: '#94a3b8' }}
-                          title="Internal transfer between your own accounts"
-                        >
-                          <ArrowLeftRight size={9} strokeWidth={2} />
-                          Transfer
-                        </span>
-                      )
-                    })()}
-                    </div>
-                  </td>
-                  <td className="px-3 py-2 relative">
-                    {onTransactionOverride ? (
-                      <>
-                        <button
-                          onClick={e => {
-                            e.stopPropagation()
-                            setPayrollDropdownTxnId(null)
-                            setCategoryDropdownTxnId(categoryDropdownTxnId === txn.id ? null : txn.id)
-                          }}
-                          className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full cursor-pointer transition-opacity hover:opacity-80 max-w-full overflow-hidden"
-                          style={cat
-                            ? { background: cat.color + '20', color: cat.color }
-                            : { background: 'rgba(107,114,128,0.15)', color: 'var(--text-muted)' }
-                          }
-                          title="Change category"
-                        >
-                          {cat ? (
-                            <>
-                              <span className="w-1.5 h-1.5 flex-shrink-0 rounded-full" style={{ background: cat.color }} />
-                              <span className="truncate">{cat.label}</span>
-                            </>
-                          ) : (
-                            <>
-                              <Tag size={10} strokeWidth={1.5} className="flex-shrink-0" />
-                              <span className="truncate">Uncategorized</span>
-                            </>
-                          )}
-                        </button>
-                        {categoryDropdownTxnId === txn.id && (
-                          <div
-                            ref={categoryDropdownRef}
-                            className="absolute left-0 top-full z-50 mt-1 rounded-lg shadow-lg py-1 min-w-[200px] max-h-[320px] overflow-y-auto"
-                            style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}
-                          >
-                            <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                              Select category
-                            </div>
-                            {STATEMENT_CATEGORIES.map(c => {
-                              const resolvedTxnCat = resolveCategory(txn.category || 'other_general')
-                              const txnParent = getParentCategoryKey(resolvedTxnCat)
-                              const isParentSelected = txnParent === c.key
-                              const generalKey = c.key + '_general'
-                              // Find the _general sub to check if parent itself is "selected"
-                              const isGeneralSelected = resolvedTxnCat === generalKey
-                              return (
-                                <div key={c.key}>
-                                  <button
-                                    onClick={e => {
-                                      e.stopPropagation()
-                                      handleCategoryChange(txn, generalKey)
-                                    }}
-                                    className="w-full text-left px-3 py-1.5 text-xs transition-colors flex items-center gap-2"
-                                    style={{
-                                      color: isGeneralSelected ? c.color : 'var(--text-primary)',
-                                      background: isGeneralSelected ? c.color + '18' : 'transparent',
-                                    }}
-                                    onMouseEnter={e => { if (!isGeneralSelected) e.currentTarget.style.background = 'var(--bg-hover, rgba(255,255,255,0.05))' }}
-                                    onMouseLeave={e => { e.currentTarget.style.background = isGeneralSelected ? c.color + '18' : 'transparent' }}
-                                  >
-                                    <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: c.color }} />
-                                    <span className="truncate">{c.label}</span>
-                                  </button>
-                                  {isParentSelected && c.subCategories.filter(s => s.key !== generalKey).map(sub => {
-                                    const isSubSel = resolvedTxnCat === sub.key
-                                    return (
-                                      <button
-                                        key={sub.key}
-                                        onClick={e => {
-                                          e.stopPropagation()
-                                          handleCategoryChange(txn, sub.key)
-                                        }}
-                                        className="w-full text-left pl-7 pr-3 py-1 text-[11px] transition-colors flex items-center gap-2"
-                                        style={{
-                                          color: isSubSel ? sub.color : 'var(--text-secondary)',
-                                          background: isSubSel ? sub.color + '18' : 'transparent',
-                                        }}
-                                        onMouseEnter={e => { if (!isSubSel) e.currentTarget.style.background = 'var(--bg-hover, rgba(255,255,255,0.05))' }}
-                                        onMouseLeave={e => { e.currentTarget.style.background = isSubSel ? sub.color + '18' : 'transparent' }}
-                                      >
-                                        <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: sub.color }} />
-                                        <span className="truncate">{sub.label}</span>
-                                      </button>
-                                    )
-                                  })}
-                                </div>
-                              )
-                            })}
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      cat && (
-                        <span
-                          className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full"
-                          style={{ background: cat.color + '20', color: cat.color }}
-                        >
-                          <span className="w-1.5 h-1.5 rounded-full" style={{ background: cat.color }} />
-                          {cat.label}
-                        </span>
-                      )
-                    )}
-                  </td>
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    <div className="flex items-center gap-1.5">
-                      {/* ACH / Bank badge */}
-                      {payMethod ? (
-                        <span
-                          className="text-[10px] px-1.5 py-0.5 rounded font-medium"
-                          style={{ background: payMethod.color + '20', color: payMethod.color }}
-                        >
-                          {payMethod.label}
-                        </span>
-                      ) : null}
-                      {/* Card last four */}
-                      {txn.cardLastFour ? (
-                        <span className="text-[11px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
-                          ••••{txn.cardLastFour}
-                        </span>
-                      ) : !payMethod ? (
-                        <span className="text-[11px]" style={{ color: 'var(--text-faint)' }}>—</span>
-                      ) : null}
-                    </div>
-                  </td>
-                  <td
-                    className="px-3 py-2 text-right tabular-nums font-medium whitespace-nowrap"
-                    style={{ color: txn.amount < 0 ? 'var(--accent-emerald)' : 'var(--text-primary)' }}
-                  >
-                    {txn.amount < 0 ? '-' : ''}{formatCurrency(Math.abs(txn.amount))}
-                  </td>
-                  {hasLinking && (
-                    <td className="px-2 py-2 text-center" style={{ width: 40 }}>
-                      <button
-                        onClick={() => onOpenLinkModal(txn)}
-                        title={linkedKey ? 'Linked — click to manage' : 'Link to overview item'}
-                        className="inline-flex items-center justify-center w-6 h-6 rounded-full transition-colors"
-                        style={{
-                          color: linkedKey ? 'var(--accent-blue)' : 'var(--text-muted)',
-                          background: linkedKey ? 'color-mix(in srgb, var(--accent-blue) 12%, transparent)' : 'transparent',
-                        }}
-                      >
-                        <Link2 size={13} strokeWidth={linkedKey ? 2.2 : 1.5} />
-                      </button>
+                  {row.getVisibleCells().map(cell => (
+                    <td
+                      key={cell.id}
+                      className={cell.column.columnDef.meta?.tdClassName || 'px-3 py-2'}
+                      style={{
+                        width: cell.column.getSize(),
+                        ...cell.column.columnDef.meta?.tdStyle,
+                      }}
+                    >
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>
-                  )}
-                  {hasPayrollTagging && (() => {
-                    const override = transactionOverrides[txn.id] || {}
-                    const isPayroll = override.isPayroll
-                    const taggedJob = isPayroll && override.payrollJobId
-                      ? jobs.find(j => (j.jobId || j.id) === override.payrollJobId)
-                      : null
-                    const isDropdownOpen = payrollDropdownTxnId === txn.id
-                    return (
-                      <td className="px-2 py-2 text-center relative" style={{ width: 70 }}>
-                        {isPayroll ? (
-                          <button
-                            onClick={e => { e.stopPropagation(); setCategoryDropdownTxnId(null); setPayrollDropdownTxnId(isDropdownOpen ? null : txn.id) }}
-                            className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full transition-colors cursor-pointer"
-                            style={{ background: 'rgba(34, 197, 94, 0.15)', color: '#22c55e' }}
-                            title={taggedJob ? `Payroll: ${taggedJob.title || taggedJob.employer}` : 'Payroll tagged'}
-                          >
-                            <Briefcase size={9} strokeWidth={2} />
-                            {taggedJob ? (taggedJob.title || taggedJob.employer).slice(0, 8) : 'Payroll'}
-                          </button>
-                        ) : (
-                          <button
-                            onClick={e => { e.stopPropagation(); setCategoryDropdownTxnId(null); setPayrollDropdownTxnId(isDropdownOpen ? null : txn.id) }}
-                            className="inline-flex items-center justify-center w-6 h-6 rounded-full transition-colors"
-                            style={{ color: 'var(--text-muted)', background: 'transparent' }}
-                            title="Tag as payroll"
-                          >
-                            <Briefcase size={13} strokeWidth={1.5} />
-                          </button>
-                        )}
-                        {isDropdownOpen && (
-                          <div
-                            ref={payrollDropdownRef}
-                            className="absolute right-0 top-full z-50 mt-1 rounded-lg shadow-lg py-1 min-w-[180px]"
-                            style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}
-                          >
-                            <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                              Tag as payroll
-                            </div>
-                            {jobs.map(job => {
-                              const jid = job.jobId || job.id
-                              const isSelected = isPayroll && override.payrollJobId === jid
-                              return (
-                                <button
-                                  key={jid}
-                                  onClick={e => {
-                                    e.stopPropagation()
-                                    onTransactionOverride(txn.id, { isPayroll: true, payrollJobId: jid }, txn.statementId)
-                                    setPayrollDropdownTxnId(null)
-                                  }}
-                                  className="w-full text-left px-3 py-1.5 text-xs transition-colors flex items-center gap-2"
-                                  style={{
-                                    color: isSelected ? 'var(--accent-emerald)' : 'var(--text-primary)',
-                                    background: isSelected ? 'color-mix(in srgb, var(--accent-emerald) 10%, transparent)' : 'transparent',
-                                  }}
-                                  onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-hover, rgba(255,255,255,0.05))'}
-                                  onMouseLeave={e => e.currentTarget.style.background = isSelected ? 'color-mix(in srgb, var(--accent-emerald) 10%, transparent)' : 'transparent'}
-                                >
-                                  <Briefcase size={11} strokeWidth={1.5} />
-                                  <span className="truncate">{job.title || job.employer || 'Untitled'}</span>
-                                  {job.employer && job.title && (
-                                    <span className="text-[10px] ml-auto" style={{ color: 'var(--text-muted)' }}>{job.employer}</span>
-                                  )}
-                                </button>
-                              )
-                            })}
-                            {isPayroll && (
-                              <>
-                                <div className="mx-2 my-1" style={{ borderTop: '1px solid var(--border-subtle)' }} />
-                                <button
-                                  onClick={e => {
-                                    e.stopPropagation()
-                                    onTransactionOverride(txn.id, { isPayroll: false, payrollJobId: null }, txn.statementId)
-                                    setPayrollDropdownTxnId(null)
-                                  }}
-                                  className="w-full text-left px-3 py-1.5 text-xs transition-colors"
-                                  style={{ color: 'var(--accent-red, #ef4444)' }}
-                                  onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-hover, rgba(255,255,255,0.05))'}
-                                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                                >
-                                  Remove payroll tag
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        )}
-                      </td>
-                    )
-                  })()}
+                  ))}
                 </tr>
               )
             })}
@@ -961,7 +1109,7 @@ export default function TransactionTable({
                     height: rowVirtualizer.getTotalSize() - (rowVirtualizer.getVirtualItems().at(-1)?.end ?? 0),
                     padding: 0,
                   }}
-                  colSpan={999}
+                  colSpan={columns.length}
                 />
               </tr>
             )}
