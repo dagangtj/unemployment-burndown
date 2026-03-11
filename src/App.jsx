@@ -584,12 +584,12 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
           </ErrorBoundary>
         } />
         <Route path="/admin" element={
-          <ProtectedRoute authed={true} user={user} loading={false} requireAdmin>
+          <ProtectedRoute requireAdmin>
             <SuperAdminPage />
           </ProtectedRoute>
         } />
         <Route path="/admin/tools" element={
-          <ProtectedRoute authed={true} user={user} loading={false} requireAdmin>
+          <ProtectedRoute requireAdmin>
             <SuperAdminToolsPage />
           </ProtectedRoute>
         } />
