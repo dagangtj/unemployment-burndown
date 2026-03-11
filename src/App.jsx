@@ -34,6 +34,7 @@ const SuperAdminToolsPage = lazy(() => import('./pages/SuperAdminToolsPage'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 import OrgSetup from './components/auth/OrgSetup'
 import AcceptInvite from './components/auth/AcceptInvite'
+import { ProtectedRoute, AdminRoute } from './components/auth/ProtectedRoute'
 const SuperAdminPage = lazy(() => import('./pages/SuperAdminPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 import ImpersonationBanner from './components/admin/ImpersonationBanner'
@@ -146,7 +147,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
   const fd = useFinancialData()
 
   return (
-    <>
+    <ProtectedRoute onAuthLost={logout}>
     {impersonating && <ImpersonationBanner user={user} onStop={stopImpersonating} />}
     <ToastProvider>
     <NotificationsProvider
@@ -552,12 +553,16 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
             />
           </ErrorBoundary>
         } />
-        {user?.isSuperAdmin && (
-          <>
-            <Route path="/admin" element={<SuperAdminPage />} />
-            <Route path="/admin/tools" element={<SuperAdminToolsPage />} />
-          </>
-        )}
+        <Route path="/admin" element={
+          <AdminRoute user={user} onAuthLost={logout}>
+            <SuperAdminPage />
+          </AdminRoute>
+        } />
+        <Route path="/admin/tools" element={
+          <AdminRoute user={user} onAuthLost={logout}>
+            <SuperAdminToolsPage />
+          </AdminRoute>
+        } />
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
@@ -568,6 +573,6 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
     </CommentsProvider>
     </NotificationsProvider>
     </ToastProvider>
-    </>
+    </ProtectedRoute>
   )
 }
