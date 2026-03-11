@@ -62,6 +62,8 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
   const isMuted = preferences.mutedUntil && new Date(preferences.mutedUntil) > new Date()
 
   // Profile state
+  const [firstName, setFirstName] = useState(user?.firstName || '')
+  const [lastName, setLastName] = useState(user?.lastName || '')
   const [selectedColor, setSelectedColor] = useState(user?.profileColor || 'blue')
   const [avatarDataUrl, setAvatarDataUrl] = useState(user?.avatarDataUrl || null)
   const [org, setOrg] = useState(null)
@@ -128,7 +130,7 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
     setProfileSaving(true)
     setProfileError(null)
     setProfileSuccess(false)
-    const result = await updateProfile({ profileColor: selectedColor, avatarDataUrl })
+    const result = await updateProfile({ profileColor: selectedColor, avatarDataUrl, firstName: firstName.trim() || null, lastName: lastName.trim() || null })
     setProfileSaving(false)
     if (result?.ok === false) {
       setProfileError(result.error || 'Failed to save profile')
@@ -146,7 +148,7 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
     )
   }
 
-  const initials = user?.email ? user.email[0].toUpperCase() : '?'
+  const initials = firstName ? firstName[0].toUpperCase() : user?.email ? user.email[0].toUpperCase() : '?'
   const ringColor = PROFILE_COLORS[selectedColor]
 
   const sectionRefs = {}
@@ -246,6 +248,34 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
 
                 {/* Info column */}
                 <div className="flex-1 space-y-4">
+                  {/* First / Last Name */}
+                  <div className="flex gap-3">
+                    <div className="flex-1">
+                      <label className="block text-sm font-medium mb-1" style={{ color: 'var(--text-muted)' }}>First name</label>
+                      <input
+                        type="text"
+                        value={firstName}
+                        onChange={e => setFirstName(e.target.value)}
+                        placeholder="First name"
+                        maxLength={50}
+                        className="w-full px-3 py-2 rounded-md text-sm"
+                        style={{ color: 'var(--text-primary)', background: 'var(--bg-input, #f3f4f6)', border: '1px solid var(--border-subtle, #e5e7eb)' }}
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <label className="block text-sm font-medium mb-1" style={{ color: 'var(--text-muted)' }}>Last name</label>
+                      <input
+                        type="text"
+                        value={lastName}
+                        onChange={e => setLastName(e.target.value)}
+                        placeholder="Last name"
+                        maxLength={50}
+                        className="w-full px-3 py-2 rounded-md text-sm"
+                        style={{ color: 'var(--text-primary)', background: 'var(--bg-input, #f3f4f6)', border: '1px solid var(--border-subtle, #e5e7eb)' }}
+                      />
+                    </div>
+                  </div>
+
                   {/* Email */}
                   <div>
                     <label className="block text-sm font-medium mb-1" style={{ color: 'var(--text-muted)' }}>Email</label>
@@ -253,16 +283,6 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
                       {user.email}
                     </div>
                   </div>
-
-                  {/* Name */}
-                  {user.name && (
-                    <div>
-                      <label className="block text-sm font-medium mb-1" style={{ color: 'var(--text-muted)' }}>Name</label>
-                      <div className="px-3 py-2 rounded-md text-sm" style={{ color: 'var(--text-primary)', background: 'var(--bg-input, #f3f4f6)', border: '1px solid var(--border-subtle, #e5e7eb)' }}>
-                        {user.name}
-                      </div>
-                    </div>
-                  )}
 
                   {/* Organization */}
                   {(org || user.organizationId) && (

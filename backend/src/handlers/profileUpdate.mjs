@@ -18,7 +18,7 @@ export async function handler(event) {
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const body = JSON.parse(event.body || '{}')
-    const { profileColor, avatarDataUrl } = body
+    const { profileColor, avatarDataUrl, firstName, lastName } = body
 
     const updates = {}
 
@@ -41,6 +41,26 @@ export async function handler(event) {
         return err(400, 'Avatar image is too large. Please use a smaller image.')
       }
       updates.avatarDataUrl = avatarDataUrl
+    }
+
+    if (firstName !== undefined) {
+      if (firstName !== null && typeof firstName !== 'string') {
+        return err(400, 'firstName must be a string or null')
+      }
+      if (firstName && firstName.trim().length > 50) {
+        return err(400, 'firstName must be 50 characters or fewer')
+      }
+      updates.firstName = firstName ? firstName.trim() : null
+    }
+
+    if (lastName !== undefined) {
+      if (lastName !== null && typeof lastName !== 'string') {
+        return err(400, 'lastName must be a string or null')
+      }
+      if (lastName && lastName.trim().length > 50) {
+        return err(400, 'lastName must be 50 characters or fewer')
+      }
+      updates.lastName = lastName ? lastName.trim() : null
     }
 
     if (Object.keys(updates).length === 0) {

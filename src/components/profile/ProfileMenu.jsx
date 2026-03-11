@@ -21,7 +21,7 @@ export default function ProfileMenu({
     return () => document.removeEventListener('mousedown', handleClick)
   }, [])
 
-  const initials = user?.email ? user.email[0].toUpperCase() : '?'
+  const initials = user?.firstName ? user.firstName[0].toUpperCase() : user?.email ? user.email[0].toUpperCase() : '?'
   const ringColor = PROFILE_COLORS[user?.profileColor] || PROFILE_COLORS.blue
   const avatar = user?.avatarDataUrl
 

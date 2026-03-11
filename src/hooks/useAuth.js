@@ -356,13 +356,13 @@ export function useAuth() {
   // Helper to get current token for API calls (re-export for consumers)
   const getTokenCb = useCallback(() => getToken(), [])
 
-  const updateProfile = useCallback(async ({ profileColor, avatarDataUrl } = {}) => {
+  const updateProfile = useCallback(async ({ profileColor, avatarDataUrl, firstName, lastName } = {}) => {
     const token = getToken()
     try {
       const res = await fetch(`${API_BASE}/api/auth/profile`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ profileColor, avatarDataUrl }),
+        body: JSON.stringify({ profileColor, avatarDataUrl, firstName, lastName }),
       })
       const data = await safeJson(res)
       if (!res.ok) return { ok: false, error: extractError(data) || 'Update failed' }
@@ -370,6 +370,8 @@ export function useAuth() {
         ...prev,
         ...(profileColor !== undefined && { profileColor }),
         ...(avatarDataUrl !== undefined && { avatarDataUrl }),
+        ...(firstName !== undefined && { firstName }),
+        ...(lastName !== undefined && { lastName }),
       }))
       return { ok: true }
     } catch (e) {
