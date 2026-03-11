@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import ProtectedRoute from './components/auth/ProtectedRoute'
 import dayjs from 'dayjs'
 import { DEFAULTS } from './constants/defaults'
 import { useAuth } from './hooks/useAuth'
@@ -76,49 +77,53 @@ export default function App() {
   const { authed, user, error: authError, loading, mfaPending, hasOrg, impersonating, login, verifyMfa, register, logout, cancelMfa, createOrg, joinOrg, updateProfile, devLogin, forgotPassword, stopImpersonating } = useAuth()
   const location = useLocation()
 
-  // Public pages accessible without authentication
-  if (location.pathname === '/privacy') return <Suspense fallback={<AppLoadingSkeleton />}><PrivacyPolicyPage /></Suspense>
-  if (location.pathname === '/reset-password') return <Suspense fallback={<AppLoadingSkeleton />}><ResetPasswordPage /></Suspense>
-  if (location.pathname === '/accept-invite') return <AcceptInvite />
-
-  // Show loading skeleton while checking token
-  if (loading) return <AppLoadingSkeleton />
-
-  if (!authed) return (
-    <LoginScreen
-      onLogin={login}
-      onRegister={register}
-      onVerifyMfa={verifyMfa}
-      onCancelMfa={cancelMfa}
-      onDevLogin={devLogin}
-      onForgotPassword={forgotPassword}
-      mfaPending={mfaPending}
-      error={authError}
-    />
-  )
-
-  // Superadmins can access the admin panel even without an org
-  if (user?.isSuperAdmin && !hasOrg) return (
-    <>
-      {impersonating && <ImpersonationBanner user={user} onStop={stopImpersonating} />}
-      <SuperAdminPage />
-    </>
-  )
-
-  // User is authenticated but hasn't joined/created an org yet
-  if (!hasOrg) return (
-    <OrgSetup
-      onCreateOrg={createOrg}
-      onJoinOrg={joinOrg}
-      onLogout={logout}
-      error={authError}
-    />
-  )
-
   return (
-    <FinancialDataProvider user={user}>
-      <AuthenticatedApp logout={logout} user={user} updateProfile={updateProfile} impersonating={impersonating} stopImpersonating={stopImpersonating} />
-    </FinancialDataProvider>
+    <Routes>
+      {/* Public routes — no auth required */}
+      <Route path="/privacy" element={<Suspense fallback={<AppLoadingSkeleton />}><PrivacyPolicyPage /></Suspense>} />
+      <Route path="/reset-password" element={<Suspense fallback={<AppLoadingSkeleton />}><ResetPasswordPage /></Suspense>} />
+      <Route path="/accept-invite" element={<AcceptInvite />} />
+
+      {/* Login route — redirects to return URL if already authenticated */}
+      <Route path="/login" element={
+        loading ? <AppLoadingSkeleton /> :
+        authed
+          ? <Navigate to={location.state?.from || '/'} replace />
+          : <LoginScreen
+              onLogin={login}
+              onRegister={register}
+              onVerifyMfa={verifyMfa}
+              onCancelMfa={cancelMfa}
+              onDevLogin={devLogin}
+              onForgotPassword={forgotPassword}
+              mfaPending={mfaPending}
+              error={authError}
+            />
+      } />
+
+      {/* All other routes require authentication */}
+      <Route path="/*" element={
+        <ProtectedRoute authed={authed} loading={loading}>
+          {user?.isSuperAdmin && !hasOrg ? (
+            <>
+              {impersonating && <ImpersonationBanner user={user} onStop={stopImpersonating} />}
+              <Suspense fallback={<AppLoadingSkeleton />}><SuperAdminPage /></Suspense>
+            </>
+          ) : !hasOrg ? (
+            <OrgSetup
+              onCreateOrg={createOrg}
+              onJoinOrg={joinOrg}
+              onLogout={logout}
+              error={authError}
+            />
+          ) : (
+            <FinancialDataProvider user={user}>
+              <AuthenticatedApp logout={logout} user={user} updateProfile={updateProfile} impersonating={impersonating} stopImpersonating={stopImpersonating} />
+            </FinancialDataProvider>
+          )}
+        </ProtectedRoute>
+      } />
+    </Routes>
   )
 }
 
