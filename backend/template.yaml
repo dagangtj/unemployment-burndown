@@ -1289,6 +1289,22 @@ Resources:
             Path: /api/admin/reset-plaid-budget
             Method: post
 
+  AdminRunScriptFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/adminRunScript.handler
+      CodeUri: .
+      Timeout: 60
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref S3Bucket
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /api/admin/run-script
+            Method: post
+
   # ---------- Alert Lambda Functions ----------
   AlertsEvaluateFunction:
     Type: AWS::Serverless::Function
