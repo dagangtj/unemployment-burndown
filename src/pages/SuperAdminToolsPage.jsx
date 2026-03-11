@@ -1388,6 +1388,398 @@ const TECH_STACK_SECTIONS = [
   },
 ]
 
+// ---------------------------------------------------------------------------
+// Data Scripts Panel — run maintenance scripts against org data
+// ---------------------------------------------------------------------------
+
+const SCRIPTS = [
+  {
+    id: 'dedup-accounts',
+    name: 'Account & Transaction Dedup',
+    description: 'Find and merge duplicate accounts sharing the same Plaid account ID, and deduplicate transactions within statements by Plaid transaction ID. Also cleans orphaned customizations and duplicate statement index entries.',
+  },
+]
+
+function DataScriptsPanel({ getToken }) {
+  const [step, setStep] = useState(1)
+  const [selectedScript, setSelectedScript] = useState(null)
+  const [selectedOrg, setSelectedOrg] = useState(null)
+  const [orgs, setOrgs] = useState([])
+  const [orgsLoading, setOrgsLoading] = useState(false)
+  const [orgsError, setOrgsError] = useState(null)
+  const [search, setSearch] = useState('')
+  const [previewResults, setPreviewResults] = useState(null)
+  const [executeResults, setExecuteResults] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
+
+  const fetchOrgs = useCallback(async () => {
+    setOrgsLoading(true)
+    setOrgsError(null)
+    try {
+      const res = await fetch(`${API_BASE}/api/admin/orgs`, {
+        headers: { Authorization: `Bearer ${getToken()}` },
+      })
+      if (!res.ok) throw new Error('Failed to load organizations')
+      const data = await res.json()
+      setOrgs(data.orgs || [])
+    } catch (e) {
+      setOrgsError(e.message)
+    } finally {
+      setOrgsLoading(false)
+    }
+  }, [getToken])
+
+  useEffect(() => {
+    if (step === 2 && orgs.length === 0) fetchOrgs()
+  }, [step, orgs.length, fetchOrgs])
+
+  const handleSelectScript = useCallback((script) => {
+    setSelectedScript(script)
+    setStep(2)
+    setPreviewResults(null)
+    setExecuteResults(null)
+    setError(null)
+  }, [])
+
+  const handleSelectOrg = useCallback((org) => {
+    setSelectedOrg(org)
+    setStep(3)
+    setPreviewResults(null)
+    setExecuteResults(null)
+    setError(null)
+  }, [])
+
+  const handleRunScript = useCallback(async (dryRun) => {
+    if (!selectedScript || !selectedOrg) return
+
+    if (!dryRun) {
+      const confirmed = window.confirm(
+        `Execute "${selectedScript.name}" on ${selectedOrg.name} (${selectedOrg.orgId})?\n\nThis will modify data for this organization. This action is audit-logged.`
+      )
+      if (!confirmed) return
+    }
+
+    setLoading(true)
+    setError(null)
+    if (dryRun) setPreviewResults(null)
+    else setExecuteResults(null)
+
+    try {
+      const res = await fetch(`${API_BASE}/api/admin/run-script`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${getToken()}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          scriptId: selectedScript.id,
+          orgId: selectedOrg.orgId,
+          dryRun,
+        }),
+      })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        throw new Error(data.error || 'Failed to run script')
+      }
+      const data = await res.json()
+      if (dryRun) {
+        setPreviewResults(data.results)
+      } else {
+        setExecuteResults(data.results)
+      }
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [selectedScript, selectedOrg, getToken])
+
+  const filteredOrgs = orgs.filter(o =>
+    o.name.toLowerCase().includes(search.toLowerCase()) ||
+    o.orgId.toLowerCase().includes(search.toLowerCase())
+  )
+
+  const hasChanges = (results) => {
+    if (!results) return false
+    return (results.duplicateAccountsMerged || 0) > 0 ||
+      (results.duplicateTransactionsRemoved || 0) > 0 ||
+      (results.statementsRebuilt || 0) > 0 ||
+      (results.indexEntriesCleaned || 0) > 0
+  }
+
+  function ResultsSummary({ results, isPreview }) {
+    const changes = hasChanges(results)
+    return (
+      <div className="space-y-3">
+        <div
+          className="rounded-lg px-4 py-3 text-xs"
+          style={{
+            background: changes ? (isPreview ? 'rgba(59, 130, 246, 0.1)' : 'rgba(16, 185, 129, 0.1)') : 'rgba(107, 114, 128, 0.1)',
+            color: changes ? (isPreview ? '#3b82f6' : '#10b981') : 'var(--text-muted)',
+            border: `1px solid ${changes ? (isPreview ? 'rgba(59, 130, 246, 0.3)' : 'rgba(16, 185, 129, 0.3)') : 'var(--border-subtle)'}`,
+          }}
+        >
+          {isPreview ? (changes ? 'Preview complete — changes detected' : 'Preview complete — no changes needed') :
+            (changes ? 'Script executed successfully' : 'Script executed — no changes were needed')}
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { label: 'Accounts Merged', value: results.duplicateAccountsMerged || 0 },
+            { label: 'Txns Deduped', value: results.duplicateTransactionsRemoved || 0 },
+            { label: 'Statements Fixed', value: results.statementsRebuilt || 0 },
+            { label: 'Index Cleaned', value: results.indexEntriesCleaned || 0 },
+          ].map(stat => (
+            <div key={stat.label} className="rounded-lg p-3" style={{ background: 'var(--bg-input)' }}>
+              <div className="text-[10px] font-semibold uppercase tracking-wider mb-0.5" style={{ color: 'var(--text-muted)' }}>{stat.label}</div>
+              <div className="text-sm font-bold" style={{ color: stat.value > 0 ? (isPreview ? '#3b82f6' : '#10b981') : 'var(--text-primary)' }}>{stat.value}</div>
+            </div>
+          ))}
+        </div>
+
+        {results.details && results.details.length > 0 && (
+          <div className="rounded-lg border p-3" style={{ borderColor: 'var(--border-subtle)' }}>
+            <div className="text-[10px] font-semibold uppercase tracking-wider mb-2" style={{ color: 'var(--text-muted)' }}>Details</div>
+            <ul className="space-y-1">
+              {results.details.map((d, i) => (
+                <li key={i} className="text-xs flex items-start gap-2" style={{ color: 'var(--text-secondary)' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>•</span>
+                  {d}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Step indicator */}
+      <div className="flex items-center gap-2 mb-2">
+        {[
+          { num: 1, label: 'Select Script' },
+          { num: 2, label: 'Select Org' },
+          { num: 3, label: 'Authorize & Run' },
+        ].map(({ num, label }) => (
+          <div key={num} className="flex items-center gap-2">
+            <button
+              onClick={() => { if (num < step) setStep(num) }}
+              disabled={num > step}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors"
+              style={{
+                background: num === step ? 'var(--accent-blue)' : num < step ? 'rgba(59, 130, 246, 0.15)' : 'var(--bg-input)',
+                color: num === step ? '#fff' : num < step ? '#3b82f6' : 'var(--text-muted)',
+                cursor: num < step ? 'pointer' : num === step ? 'default' : 'not-allowed',
+              }}
+            >
+              <span className="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold"
+                style={{
+                  background: num <= step ? 'rgba(255,255,255,0.2)' : 'var(--border-subtle)',
+                  color: num <= step ? 'inherit' : 'var(--text-muted)',
+                }}
+              >{num}</span>
+              {label}
+            </button>
+            {num < 3 && (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ color: 'var(--text-muted)' }}>
+                <path d="M9 18l6-6-6-6" />
+              </svg>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Step 1: Select Script */}
+      {step === 1 && (
+        <div className="space-y-3">
+          {SCRIPTS.map(script => (
+            <button
+              key={script.id}
+              onClick={() => handleSelectScript(script)}
+              className="w-full text-left rounded-xl border p-5 transition-colors"
+              style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}
+              onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--accent-blue)'}
+              onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border-subtle)'}
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(59, 130, 246, 0.1)' }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round">
+                    <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>{script.name}</h3>
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>{script.description}</p>
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Step 2: Select Org */}
+      {step === 2 && (
+        <div>
+          <div className="relative mb-4">
+            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: 'var(--text-muted)' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search organizations..."
+              className="w-full pl-10 pr-4 py-2.5 rounded-lg text-sm outline-none"
+              style={{ background: 'var(--bg-input)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+            />
+          </div>
+
+          {orgsLoading ? (
+            <div className="flex items-center justify-center py-16">
+              <div className="animate-spin rounded-full h-6 w-6" style={{ borderWidth: 2, borderStyle: 'solid', borderColor: 'var(--border-subtle)', borderTopColor: 'var(--accent-blue)' }} />
+            </div>
+          ) : orgsError ? (
+            <div className="text-center py-16">
+              <p className="text-sm mb-3" style={{ color: '#ef4444' }}>{orgsError}</p>
+              <button onClick={fetchOrgs} className="text-xs font-medium" style={{ color: 'var(--accent-blue)' }}>Retry</button>
+            </div>
+          ) : filteredOrgs.length === 0 ? (
+            <div className="text-center py-16 text-sm" style={{ color: 'var(--text-muted)' }}>No organizations found</div>
+          ) : (
+            <div className="space-y-2">
+              {filteredOrgs.map(org => (
+                <button
+                  key={org.orgId}
+                  onClick={() => handleSelectOrg(org)}
+                  className="w-full text-left rounded-xl border px-4 py-3 transition-colors"
+                  style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}
+                  onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-input)'}
+                  onMouseLeave={e => e.currentTarget.style.background = 'var(--bg-card)'}
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>{org.name}</div>
+                      <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{org.orgId}</div>
+                    </div>
+                    <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                      {org.memberCount} member{org.memberCount !== 1 ? 's' : ''}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Step 3: Authorize & Run */}
+      {step === 3 && selectedScript && selectedOrg && (
+        <div className="space-y-4">
+          {/* Summary card */}
+          <div className="rounded-xl border p-5" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
+            <div className="grid grid-cols-2 gap-4 mb-4">
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>Script</div>
+                <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>{selectedScript.name}</div>
+              </div>
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>Target Org</div>
+                <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>{selectedOrg.name}</div>
+                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{selectedOrg.orgId}</div>
+              </div>
+            </div>
+
+            {error && (
+              <div className="mb-4 px-4 py-3 rounded-lg text-xs" style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
+                {error}
+              </div>
+            )}
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => handleRunScript(true)}
+                disabled={loading}
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors"
+                style={{
+                  background: loading ? 'var(--bg-input)' : 'rgba(59, 130, 246, 0.15)',
+                  color: loading ? 'var(--text-muted)' : '#3b82f6',
+                  cursor: loading ? 'not-allowed' : 'pointer',
+                }}
+                onMouseEnter={e => { if (!loading) e.currentTarget.style.background = 'rgba(59, 130, 246, 0.25)' }}
+                onMouseLeave={e => { if (!loading) e.currentTarget.style.background = 'rgba(59, 130, 246, 0.15)' }}
+              >
+                {loading ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4" style={{ borderWidth: 2, borderStyle: 'solid', borderColor: 'var(--border-subtle)', borderTopColor: '#3b82f6' }} />
+                    Running...
+                  </>
+                ) : (
+                  <>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
+                    </svg>
+                    Preview Changes
+                  </>
+                )}
+              </button>
+
+              <button
+                onClick={() => handleRunScript(false)}
+                disabled={loading}
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors"
+                style={{
+                  background: loading ? 'var(--bg-input)' : 'rgba(245, 158, 11, 0.15)',
+                  color: loading ? 'var(--text-muted)' : '#f59e0b',
+                  cursor: loading ? 'not-allowed' : 'pointer',
+                }}
+                onMouseEnter={e => { if (!loading) e.currentTarget.style.background = 'rgba(245, 158, 11, 0.25)' }}
+                onMouseLeave={e => { if (!loading) e.currentTarget.style.background = 'rgba(245, 158, 11, 0.15)' }}
+              >
+                {loading ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4" style={{ borderWidth: 2, borderStyle: 'solid', borderColor: 'var(--border-subtle)', borderTopColor: '#f59e0b' }} />
+                    Executing...
+                  </>
+                ) : (
+                  <>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                      <polygon points="5 3 19 12 5 21 5 3" />
+                    </svg>
+                    Execute Script
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Preview Results */}
+          {previewResults && (
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: 'var(--text-secondary)' }}>
+                Dry Run Preview
+              </h3>
+              <ResultsSummary results={previewResults} isPreview={true} />
+            </div>
+          )}
+
+          {/* Execute Results */}
+          {executeResults && (
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: 'var(--text-secondary)' }}>
+                Execution Results
+              </h3>
+              <ResultsSummary results={executeResults} isPreview={false} />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function TechStackWikiPanel() {
   const [expandedSection, setExpandedSection] = useState(null)
 
@@ -1620,6 +2012,7 @@ export default function SuperAdminToolsPage() {
                 : activeSection === 'plaidBudget' ? 'Monitor and manage Plaid API call budget'
                 : activeSection === 'snaptradeBudget' ? 'Monitor and manage SnapTrade API budget'
                 : activeSection === 'techStack' ? 'Platform architecture, services, and integration reference'
+                : activeSection === 'dataScripts' ? 'Run maintenance scripts against org data'
                 : 'AWS infrastructure cost analysis & projections'}
             </p>
           </div>
@@ -1658,6 +2051,7 @@ export default function SuperAdminToolsPage() {
                   { key: 'costs', name: 'Cost Analysis', desc: 'AWS + Plaid + SnapTrade cost analysis & projections', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg> },
                   { key: 'plaidBudget', name: 'Plaid Budget', desc: 'Monitor and manage Plaid API call budget', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /></svg> },
                   { key: 'snaptradeBudget', name: 'SnapTrade Budget', desc: 'Monitor and manage SnapTrade API budget for investments', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M2 12h5l3-9 4 18 3-9h5" /></svg> },
+                  { key: 'dataScripts', name: 'Data Scripts', desc: 'Run maintenance scripts against org data (dedup, cleanup)', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" /></svg> },
                 ].map(tool => (
                   <tr
                     key={tool.key}
@@ -1699,6 +2093,11 @@ export default function SuperAdminToolsPage() {
         {/* Tech Stack Wiki */}
         {activeSection === 'techStack' && (
           <TechStackWikiPanel />
+        )}
+
+        {/* Data Scripts Panel */}
+        {activeSection === 'dataScripts' && (
+          <DataScriptsPanel getToken={getToken} />
         )}
 
         {/* Cost Analysis Content */}

@@ -1036,6 +1036,54 @@ app.post('/api/admin/reset-snaptrade-budget', superAdminMiddleware, (req, res) =
   res.json({ reset: true, month: stCallCounter.month, previousCount, ...budget, budgetDollars: ST_MONTHLY_BUDGET, estCostPerCall: ST_EST_COST_PER_CALL })
 })
 
+// ── POST /api/admin/run-script — execute a maintenance script against an org ──
+app.post('/api/admin/run-script', superAdminMiddleware, async (req, res) => {
+  try {
+    const { scriptId, orgId, dryRun = true } = req.body
+    if (!scriptId) return res.status(400).json({ error: 'scriptId is required' })
+    if (!orgId) return res.status(400).json({ error: 'orgId is required' })
+
+    if (scriptId !== 'dedup-accounts') {
+      return res.status(400).json({ error: `Unknown script: ${scriptId}` })
+    }
+
+    req.log.warn({ adminUserId: req.user.sub, scriptId, orgId, dryRun },
+      `superadmin ${dryRun ? 'previewed' : 'executed'} script "${scriptId}" on org ${orgId}`)
+
+    // Import shared dedup logic and create S3 wrappers compatible with the DI interface
+    const { runDedupAccounts } = await import('../backend/src/lib/dedupScript.mjs')
+
+    const s3Ops = {
+      readDataJson: async (oid) => { try { return await s3Get(dataKey(oid)) } catch { return null } },
+      writeDataJson: async (data, oid) => { await s3Put(dataKey(oid), data) },
+      readStatementIndex: async (oid) => {
+        try {
+          const data = await s3Get(statementsIndexKey(oid))
+          return data || { version: 1, lastUpdated: null, statements: [] }
+        } catch { return { version: 1, lastUpdated: null, statements: [] } }
+      },
+      writeStatementIndex: async (oid, index) => { await s3Put(statementsIndexKey(oid), index) },
+      readStatement: async (oid, id) => { return s3Get(statementKey(oid, id)) },
+      writeStatement: async (oid, id, data) => { await s3Put(statementKey(oid, id), data) },
+      deleteStatement: async (oid, id) => {
+        if (USE_LOCAL_DATA) {
+          const fp = resolve(LOCAL_DATA_DIR, statementKey(oid, id))
+          try { const { unlinkSync } = await import('fs'); unlinkSync(fp) } catch { /* ok */ }
+        } else {
+          const { DeleteObjectCommand } = await import('@aws-sdk/client-s3')
+          await s3.send(new DeleteObjectCommand({ Bucket: S3_BUCKET, Key: statementKey(oid, id) }))
+        }
+      },
+    }
+
+    const results = await runDedupAccounts(orgId, dryRun, s3Ops)
+    res.json({ scriptId, orgId, dryRun, results })
+  } catch (error) {
+    req.log.error({ err: error }, 'admin run-script failed')
+    res.status(500).json({ error: error.message })
+  }
+})
+
 // ═══════════════════════════════════════════════════════════════
 // JOBS ROUTES (in-memory store for dev)
 // ═══════════════════════════════════════════════════════════════
