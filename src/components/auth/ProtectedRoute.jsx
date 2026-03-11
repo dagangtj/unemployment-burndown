@@ -2,7 +2,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { getToken } from '../../utils/apiClient'
 
 /**
- * Route-level auth guard. Redirects to "/" (login screen) if the session
+ * Route-level auth guard. Redirects to "/login" if the session
  * token is missing (e.g. expired or cleared by another tab).
  *
  * Pass `requireAdmin` to restrict access to superAdmin users.
