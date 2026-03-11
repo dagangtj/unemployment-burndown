@@ -1,5 +1,5 @@
-import { useState, useMemo, useEffect, lazy, Suspense } from 'react'
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react'
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import dayjs from 'dayjs'
 import { DEFAULTS } from './constants/defaults'
 import { useAuth } from './hooks/useAuth'
@@ -34,6 +34,7 @@ const SuperAdminToolsPage = lazy(() => import('./pages/SuperAdminToolsPage'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 import OrgSetup from './components/auth/OrgSetup'
 import AcceptInvite from './components/auth/AcceptInvite'
+import ProtectedRoute from './components/auth/ProtectedRoute'
 const SuperAdminPage = lazy(() => import('./pages/SuperAdminPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 import ImpersonationBanner from './components/admin/ImpersonationBanner'
@@ -51,6 +52,8 @@ import AppLoadingSkeleton from './components/common/AppLoadingSkeleton'
 import BurndownPageSkeleton from './components/common/BurndownPageSkeleton'
 import { SkeletonStyles } from './components/common/Skeleton'
 import { FinancialDataProvider, useFinancialData } from './context/FinancialDataContext'
+
+const PUBLIC_PATHS = ['/privacy', '/reset-password', '/accept-invite']
 
 const DEFAULT_VIEW = {
   chartLines: { allExpenses: true, essentialsOnly: true, baseline: true },
@@ -74,6 +77,34 @@ const DEFAULT_VIEW = {
 export default function App() {
   const { authed, user, error: authError, loading, mfaPending, hasOrg, impersonating, login, verifyMfa, register, logout, cancelMfa, createOrg, joinOrg, updateProfile, devLogin, forgotPassword, stopImpersonating } = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
+
+  // Track the path the user was trying to reach before being sent to login.
+  // We store it in a ref so it survives across re-renders but doesn't cause them.
+  const returnToRef = useRef(null)
+  const prevAuthedRef = useRef(authed)
+
+  // Capture intended destination when not authenticated
+  if (!loading && !authed && !PUBLIC_PATHS.includes(location.pathname) && location.pathname !== '/') {
+    returnToRef.current = location.pathname + location.search
+  }
+
+  // After login succeeds (authed transitions false→true), redirect to saved path
+  useEffect(() => {
+    if (!prevAuthedRef.current && authed && returnToRef.current) {
+      const returnTo = returnToRef.current
+      returnToRef.current = null
+      navigate(returnTo, { replace: true })
+    }
+    prevAuthedRef.current = authed
+  }, [authed, navigate])
+
+  // Also capture return path from React Router state (set by ProtectedRoute)
+  useEffect(() => {
+    if (!authed && location.state?.from?.pathname) {
+      returnToRef.current = location.state.from.pathname + (location.state.from.search || '')
+    }
+  }, [authed, location.state])
 
   // Public pages accessible without authentication
   if (location.pathname === '/privacy') return <Suspense fallback={<AppLoadingSkeleton />}><PrivacyPolicyPage /></Suspense>
@@ -285,6 +316,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
       <div id="main-content" className={`${globalSidebarCollapsed ? 'xl:ml-[3.75rem]' : 'xl:ml-[17rem]'} transition-[margin] duration-200`}>
       <Suspense fallback={<AppLoadingSkeleton />}>
       <Routes>
+        <Route element={<ProtectedRoute />}>
         <Route path="/" element={
           <div className="xl:mr-[10rem]">
             <TableOfContents visibleSections={viewSettings.sections} />
@@ -552,12 +584,18 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
             />
           </ErrorBoundary>
         } />
-        {user?.isSuperAdmin && (
-          <>
-            <Route path="/admin" element={<SuperAdminPage />} />
-            <Route path="/admin/tools" element={<SuperAdminToolsPage />} />
-          </>
-        )}
+        </Route>
+
+        <Route path="/admin" element={
+          <ProtectedRoute requireAdmin>
+            <SuperAdminPage />
+          </ProtectedRoute>
+        } />
+        <Route path="/admin/tools" element={
+          <ProtectedRoute requireAdmin>
+            <SuperAdminToolsPage />
+          </ProtectedRoute>
+        } />
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
