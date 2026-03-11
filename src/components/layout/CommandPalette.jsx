@@ -4,25 +4,24 @@ import { Command } from 'cmdk'
 import {
   Home, Briefcase, CreditCard, PiggyBank, Target,
   Settings, Search, ArrowRight, DollarSign, TrendingUp,
-  ShieldCheck, FileText, Download, Plus, BarChart3, ClipboardList,
+  FileText, Download, Plus, BarChart3, ClipboardList, LayoutDashboard,
 } from 'lucide-react'
 import { formatCurrency } from '../../utils/formatters'
 import './CommandPalette.css'
 
 const PAGE_ITEMS = [
-  { id: 'nav-overview',      label: 'Overview',       path: '/',              icon: Home,       keywords: 'home dashboard burndown runway' },
+  { id: 'nav-burndown',      label: 'Burndown',       path: '/',              icon: Home,       keywords: 'home dashboard burndown runway overview' },
   { id: 'nav-jobs',          label: 'Job Scenarios',   path: '/job-scenarios', icon: Briefcase,  keywords: 'jobs offers salary compare' },
-  { id: 'nav-statements',    label: 'Statements',      path: '/credit-cards',  icon: CreditCard, keywords: 'credit cards transactions bank statements' },
+  { id: 'nav-transactions',  label: 'Transactions',    path: '/credit-cards',  icon: CreditCard, keywords: 'credit cards transactions bank statements' },
   { id: 'nav-retirement',    label: 'Retirement',      path: '/retirement',    icon: PiggyBank,  keywords: 'retirement 401k savings plan' },
   { id: 'nav-goals',         label: 'Goals',           path: '/goals',         icon: Target,     keywords: 'goals targets savings milestones' },
   { id: 'nav-analysis',      label: 'Analysis',        path: '/analysis',      icon: BarChart3,      keywords: 'analysis net worth assets liabilities balance sheet charts' },
   { id: 'nav-budget',        label: 'Budget',          path: '/budget',        icon: ClipboardList,  keywords: 'budget spending categories' },
+  { id: 'nav-dashboard',     label: 'Dashboard',       path: '/dashboard',     icon: LayoutDashboard, keywords: 'dashboard pin widgets custom' },
   { id: 'nav-settings',      label: 'Settings',        path: '/settings',      icon: Settings,   keywords: 'settings profile account preferences' },
 ]
 
-const ADMIN_PAGE = { id: 'nav-admin', label: 'Admin', path: '/admin', icon: ShieldCheck, keywords: 'admin super tools' }
-
-export default function CommandPalette({ open, onOpenChange, goals, jobScenarios, templates, savingsAccounts, creditCards, people, expenses, subscriptions, investments, isSuperAdmin }) {
+export default function CommandPalette({ open, onOpenChange, goals, jobScenarios, templates, savingsAccounts, creditCards, people, expenses, subscriptions, investments }) {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
 
@@ -44,10 +43,7 @@ export default function CommandPalette({ open, onOpenChange, goals, jobScenarios
     fn()
   }, [onOpenChange])
 
-  const pages = useMemo(() =>
-    isSuperAdmin ? [...PAGE_ITEMS, ADMIN_PAGE] : PAGE_ITEMS,
-    [isSuperAdmin],
-  )
+  const pages = PAGE_ITEMS
 
   const goalItems = useMemo(() =>
     (goals || []).map(g => ({

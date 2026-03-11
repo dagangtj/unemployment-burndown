@@ -20,6 +20,8 @@ export async function handler(event) {
     return ok({
       userId: user.userId,
       email: user.email,
+      firstName: user.firstName || null,
+      lastName: user.lastName || null,
       mfaEnabled: user.mfaEnabled,
       mfaMethod: user.mfaMethod || (user.mfaEnabled ? 'totp' : null),
       phoneNumber: user.phoneNumber || null,
@@ -29,7 +31,7 @@ export async function handler(event) {
       profileColor: user.profileColor || 'blue',
       avatarDataUrl: user.avatarDataUrl || null,
       createdAt: user.createdAt,
-      tier: user.tier || 'free',
+      tier: 'premium',
       isSuperAdmin: isEnvSuperAdmin(user.email),
       impersonatedBy: tokenUser.impersonatedBy || null,
     })

@@ -384,6 +384,8 @@ app.get('/api/auth/me', authMiddleware, (req, res) => {
   res.json({
     userId: user.userId,
     email: user.email,
+    firstName: user.firstName || null,
+    lastName: user.lastName || null,
     mfaEnabled: user.mfaEnabled,
     orgId: user.orgId || null,
     orgRole: user.orgRole || null,
@@ -393,6 +395,39 @@ app.get('/api/auth/me', authMiddleware, (req, res) => {
     isSuperAdmin: isSuperAdminEmail(user.email),
     impersonatedBy: req.user.impersonatedBy || null,
   })
+})
+
+// PUT /api/auth/profile — update profile fields
+app.put('/api/auth/profile', authMiddleware, (req, res) => {
+  const user = users.get(req.user.sub)
+  if (!user) return res.status(404).json({ error: 'User not found' })
+
+  const { profileColor, avatarDataUrl, firstName, lastName } = req.body
+  const ALLOWED_COLORS = ['blue', 'purple', 'emerald', 'amber', 'rose', 'cyan']
+  const updates = {}
+
+  if (profileColor !== undefined) {
+    if (!ALLOWED_COLORS.includes(profileColor)) {
+      return res.status(400).json({ error: `profileColor must be one of: ${ALLOWED_COLORS.join(', ')}` })
+    }
+    updates.profileColor = profileColor
+  }
+  if (avatarDataUrl !== undefined) {
+    updates.avatarDataUrl = avatarDataUrl
+  }
+  if (firstName !== undefined) {
+    updates.firstName = firstName ? String(firstName).trim().slice(0, 50) : null
+  }
+  if (lastName !== undefined) {
+    updates.lastName = lastName ? String(lastName).trim().slice(0, 50) : null
+  }
+
+  if (Object.keys(updates).length === 0) {
+    return res.status(400).json({ error: 'No valid fields provided to update' })
+  }
+
+  Object.assign(user, updates)
+  res.json({ success: true, ...updates })
 })
 
 // POST /api/auth/upgrade — upgrade user to premium tier
@@ -741,6 +776,36 @@ app.get('/api/org', orgMiddleware, (req, res) => {
   if (req.user.orgRole === 'owner') response.joinCode = org.joinCode
 
   res.json(response)
+})
+
+// DELETE /api/org/members/:userId
+app.delete('/api/org/members/:userId', orgMiddleware, (req, res) => {
+  if (req.user.orgRole !== 'owner') {
+    return res.status(403).json({ error: 'Only household owners can remove members' })
+  }
+
+  const targetUserId = req.params.userId
+  if (targetUserId === req.user.sub) {
+    return res.status(400).json({ error: 'You cannot remove yourself from the household' })
+  }
+
+  const members = orgMembers.get(req.user.orgId) || []
+  const targetMember = members.find(m => m.userId === targetUserId)
+  if (!targetMember) return res.status(404).json({ error: 'Member not found' })
+
+  if (targetMember.role === 'owner') {
+    return res.status(403).json({ error: 'Cannot remove the household owner' })
+  }
+
+  orgMembers.set(req.user.orgId, members.filter(m => m.userId !== targetUserId))
+
+  const targetUser = users.get(targetUserId)
+  if (targetUser) {
+    targetUser.orgId = null
+    targetUser.orgRole = null
+  }
+
+  res.json({ message: 'Member removed' })
 })
 
 // POST /api/org/regenerate-code

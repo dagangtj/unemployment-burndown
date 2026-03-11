@@ -2052,10 +2052,11 @@ export default function SuperAdminToolsPage() {
                   { key: 'plaidBudget', name: 'Plaid Budget', desc: 'Monitor and manage Plaid API call budget', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /></svg> },
                   { key: 'snaptradeBudget', name: 'SnapTrade Budget', desc: 'Monitor and manage SnapTrade API budget for investments', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M2 12h5l3-9 4 18 3-9h5" /></svg> },
                   { key: 'dataScripts', name: 'Data Scripts', desc: 'Run maintenance scripts against org data (dedup, cleanup)', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" /></svg> },
+                  { key: '_admin', name: 'Admin Panel', desc: 'Manage organizations, users, and connection status', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg> },
                 ].map(tool => (
                   <tr
                     key={tool.key}
-                    onClick={() => setActiveSection(tool.key)}
+                    onClick={() => tool.key === '_admin' ? navigate('/admin') : setActiveSection(tool.key)}
                     className="cursor-pointer transition-colors"
                     style={{ borderBottom: '1px solid var(--border-subtle)' }}
                     onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-input)'}

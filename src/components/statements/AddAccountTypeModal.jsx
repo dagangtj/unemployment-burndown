@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import { CreditCard, Landmark, TrendingUp, X } from 'lucide-react'
 import { usePlaidLink } from 'react-plaid-link'
 import PlaidConsentModal from '../plaid/PlaidConsentModal'
+import { useToast } from '../../context/ToastContext'
 
 /**
  * Modal that lets users choose what type of account to add:
@@ -16,9 +17,11 @@ import PlaidConsentModal from '../plaid/PlaidConsentModal'
  *   snapTrade       – { generateConnectUrl, fetchAccounts, loading } (optional)
  */
 export default function AddAccountTypeModal({ open, onClose, plaid, onSync, snapTrade }) {
+  const toast = useToast()
   const [showConsent, setShowConsent] = useState(false)
   const [preparingPlaid, setPreparingPlaid] = useState(false)
   const [plaidLinkToken, setPlaidLinkToken] = useState(null)
+  const [plaidError, setPlaidError] = useState(null)
   const [connectingSnapTrade, setConnectingSnapTrade] = useState(false)
   const [snapTradeError, setSnapTradeError] = useState(null)
   const pollTimerRef = useRef(null)
@@ -26,21 +29,24 @@ export default function AddAccountTypeModal({ open, onClose, plaid, onSync, snap
   // ── Plaid flow (Credit Cards & Bank Accounts) ──
 
   const handlePlaidChoice = useCallback(() => {
+    setPlaidError(null)
     setShowConsent(true)
   }, [])
 
   const handleConsentAccept = useCallback(async () => {
     setShowConsent(false)
     setPreparingPlaid(true)
+    setPlaidError(null)
     try {
       const token = await plaid.createLinkToken()
       setPlaidLinkToken(token)
     } catch (err) {
-      // Error surfaced via usePlaid
-      console.warn('Failed to create Plaid link token:', err)
+      const message = err.message || 'Could not create a link token. Please try again.'
+      setPlaidError(message)
+      toast.error('Bank Connection Failed', message)
     }
     setPreparingPlaid(false)
-  }, [plaid])
+  }, [plaid, toast])
 
   const handleConsentDecline = useCallback(() => {
     setShowConsent(false)
@@ -58,8 +64,7 @@ export default function AddAccountTypeModal({ open, onClose, plaid, onSync, snap
           await plaid.exchangeToken(publicToken, metadata)
           await onSync()
         } catch (err) {
-          // Errors surfaced by usePlaid
-          console.warn('Failed to exchange Plaid token or sync:', err)
+          toast.error('Bank Linking Failed', err.message || 'Could not complete bank linking. Please try again.')
         }
       }}
       onExit={() => {
@@ -109,6 +114,7 @@ export default function AddAccountTypeModal({ open, onClose, plaid, onSync, snap
       setShowConsent(false)
       setPreparingPlaid(false)
       setPlaidLinkToken(null)
+      setPlaidError(null)
       setConnectingSnapTrade(false)
       setSnapTradeError(null)
     }
@@ -257,6 +263,12 @@ export default function AddAccountTypeModal({ open, onClose, plaid, onSync, snap
             {preparingPlaid && (
               <p className="text-xs px-1" style={{ color: 'var(--accent-blue)' }}>
                 Preparing secure connection...
+              </p>
+            )}
+
+            {plaidError && (
+              <p className="text-xs px-1" style={{ color: '#ef4444' }}>
+                {plaidError}
               </p>
             )}
           </div>

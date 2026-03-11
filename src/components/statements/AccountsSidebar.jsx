@@ -477,15 +477,17 @@ export default function AccountsSidebar({
             </span>
           </div>
           <div className="flex items-center gap-1.5">
-            <button
-              onClick={() => { if (!plaid?.syncing) onSync?.() }}
-              className="p-1 rounded transition-colors"
-              style={{ color: plaid?.syncing ? 'var(--accent-blue)' : 'var(--text-muted)' }}
-              title="Refresh transactions"
-              disabled={plaid?.syncing}
-            >
-              <RefreshCw size={14} className={plaid?.syncing ? 'animate-spin' : ''} />
-            </button>
+            {plaid && (
+              <button
+                onClick={() => { if (!plaid.syncing) onSync?.() }}
+                className="p-1 rounded transition-colors"
+                style={{ color: plaid.syncing ? 'var(--accent-blue)' : 'var(--text-muted)' }}
+                title="Refresh transactions"
+                disabled={plaid.syncing}
+              >
+                <RefreshCw size={14} className={plaid.syncing ? 'animate-spin' : ''} />
+              </button>
+            )}
             <button
               onClick={() => setCustomizeOpen(true)}
               className="p-1 rounded transition-colors"
@@ -604,16 +606,18 @@ export default function AccountsSidebar({
     <div className="xl:hidden space-y-3">
       {/* Compact account pills */}
       <div className="flex flex-wrap gap-1.5">
-        {/* Refresh button for mobile */}
-        <button
-          onClick={() => { if (!plaid?.syncing) onSync?.() }}
-          className="flex items-center justify-center px-2 py-1.5 rounded-lg border transition-colors"
-          style={{ borderColor: 'var(--border-input)', background: 'var(--bg-input)', color: plaid?.syncing ? 'var(--accent-blue)' : 'var(--text-muted)' }}
-          title="Refresh transactions"
-          disabled={plaid?.syncing}
-        >
-          <RefreshCw size={12} className={plaid?.syncing ? 'animate-spin' : ''} />
-        </button>
+        {/* Refresh button for mobile — only shown when Plaid is connected */}
+        {plaid && (
+          <button
+            onClick={() => { if (!plaid.syncing) onSync?.() }}
+            className="flex items-center justify-center px-2 py-1.5 rounded-lg border transition-colors"
+            style={{ borderColor: 'var(--border-input)', background: 'var(--bg-input)', color: plaid.syncing ? 'var(--accent-blue)' : 'var(--text-muted)' }}
+            title="Refresh transactions"
+            disabled={plaid.syncing}
+          >
+            <RefreshCw size={12} className={plaid.syncing ? 'animate-spin' : ''} />
+          </button>
+        )}
         {/* Settings gear for mobile */}
         <button
           onClick={() => setCustomizeOpen(true)}

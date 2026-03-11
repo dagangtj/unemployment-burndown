@@ -23,6 +23,7 @@ const GoalsPage = lazy(() => import('./pages/GoalsPage'))
 const ComparativeAnalysisPage = lazy(() => import('./pages/ComparativeAnalysisPage'))
 const BudgetPage = lazy(() => import('./pages/BudgetPage'))
 const NetWorthDashboardPage = lazy(() => import('./pages/NetWorthDashboardPage'))
+const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 import AccountsSidebar from './components/statements/AccountsSidebar'
 import { CommentsProvider } from './context/CommentsContext'
 import { TierProvider } from './context/TierContext'
@@ -219,11 +220,9 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
         expenses={fd.expenses}
         subscriptions={fd.subscriptions}
         investments={fd.investments}
-        isSuperAdmin={user?.isSuperAdmin}
       />
 
       <Header
-        isSuperAdmin={user?.isSuperAdmin}
         rightSlot={
           <div className="flex items-center gap-0.5">
             <button
@@ -383,6 +382,9 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
                 advertisingRevenue={fd.advertisingRevenue}
                 healthInsurance={fd.healthInsurance}
                 onHealthInsuranceChange={fd.onHealthInsuranceChange}
+                severance={fd.severance}
+                onSeveranceChange={fd.onSeveranceChange}
+                baseRunwayMonths={fd.base.totalRunwayMonths}
                 onAdvertisingRevenueChange={fd.onAdvertisingRevenueChange}
                 snapshots={fd.snapshots}
                 historicalDate={fd.historicalDate}
@@ -513,6 +515,12 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               currentNetBurn={fd.current.currentNetBurn}
               totalRunwayMonths={fd.current.totalRunwayMonths}
             />
+          </ErrorBoundary>
+        } />
+
+        <Route path="/dashboard" element={
+          <ErrorBoundary level="section">
+            <DashboardPage />
           </ErrorBoundary>
         } />
 

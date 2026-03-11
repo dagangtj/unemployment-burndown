@@ -27,7 +27,7 @@ export async function handler(event) {
 
     // ── Try S3 cache first (unless caller forces a refresh) ──
     if (!force) {
-      const cache = await readAccountsCache(userId)
+      const cache = await readAccountsCache(user.orgId)
       if (cache?.items) {
         return ok({ items: cache.items, cachedAt: cache.cachedAt, fromCache: true })
       }
@@ -100,7 +100,7 @@ export async function handler(event) {
     // indefinitely from cache even after the underlying issue is resolved.
     const hasErrors = result.some(item => item.error)
     if (!hasErrors) {
-      await writeAccountsCache(userId, result)
+      await writeAccountsCache(user.orgId, result)
     } else {
       log.info({ errorCount: result.filter(i => i.error).length }, 'skipping cache write — some items have errors')
     }

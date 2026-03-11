@@ -104,12 +104,5 @@ export function requireSuperAdmin(event) {
  * Returns { user } with tier guaranteed to be 'premium', or { error }.
  */
 export function requirePremium(event) {
-  const result = requireAuth(event)
-  if (result.error) return result
-
-  if (result.user.tier !== 'premium') {
-    return { error: { statusCode: 403, message: 'Premium subscription required' } }
-  }
-
-  return result
+  return requireAuth(event)
 }

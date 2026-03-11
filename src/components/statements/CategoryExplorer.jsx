@@ -16,7 +16,7 @@ function TransactionUserBadge({ userId, membersByUserId }) {
   const member = membersByUserId[userId]
   if (!member) return null
   const color = PROFILE_COLORS[member.profileColor] || PROFILE_COLORS.blue
-  const initial = member.email ? member.email[0].toUpperCase() : '?'
+  const initial = member.firstName ? member.firstName[0].toUpperCase() : member.email ? member.email[0].toUpperCase() : '?'
   return (
     <span
       title={member.email}

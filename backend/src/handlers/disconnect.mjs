@@ -46,10 +46,10 @@ export async function handler(event) {
 
     // Remove the disconnected item from the accounts cache
     try {
-      const existing = await readAccountsCache(userId)
+      const existing = await readAccountsCache(user.orgId)
       if (existing?.items) {
         const pruned = existing.items.filter(ci => ci.itemId !== itemId)
-        await writeAccountsCache(userId, pruned)
+        await writeAccountsCache(user.orgId, pruned)
       }
     } catch (cacheErr) {
       const log = createRequestLogger('disconnect', event)

@@ -1,5 +1,7 @@
+import { createHash } from 'crypto'
 import { CountryCode } from 'plaid'
 import { getPlaidClient } from '../lib/plaid.mjs'
+import { PlaidBudgetExceededError } from '../lib/plaidBudget.mjs'
 import { getPlaidItemsByUser } from '../lib/dynamo.mjs'
 import { requireOrg } from '../lib/auth.mjs'
 import { ok, err } from '../lib/response.mjs'
@@ -41,7 +43,7 @@ export async function handler(event) {
     const client = getPlaidClient()
 
     const params = {
-      user:           { client_user_id: user.sub },
+      user:           { client_user_id: createHash('sha256').update(user.sub).digest('hex') },
       client_name:    'Burndown Tracker',
       access_token:   item.accessToken,
       country_codes:  [CountryCode.Us],
@@ -57,7 +59,15 @@ export async function handler(event) {
     return ok({ link_token: response.data.link_token })
   } catch (error) {
     const log = createRequestLogger('linkTokenUpdate', event)
-    log.error({ err: error, plaidError: error.response?.data }, 'update link token creation failed')
-    return err(500, 'Failed to create update link token')
+    if (error instanceof PlaidBudgetExceededError) {
+      log.warn({ err: error }, 'budget exceeded during update link token creation')
+      return err(429, error.message)
+    }
+    const plaidError = error.response?.data
+    log.error({ err: error, plaidError }, 'update link token creation failed')
+    const detail = plaidError
+      ? `Plaid error: ${plaidError.error_code} — ${plaidError.error_message}`
+      : (error.message || 'Failed to create update link token')
+    return err(plaidError ? 400 : 500, detail)
   }
 }

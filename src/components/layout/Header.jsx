@@ -1,29 +1,25 @@
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Home, Briefcase, CreditCard, PiggyBank, Target, ShieldCheck, BarChart3, ClipboardList } from 'lucide-react'
+import { Home, Briefcase, CreditCard, PiggyBank, Target, BarChart3, ClipboardList, LayoutDashboard } from 'lucide-react'
 import goragLogo from '../../assets/gorag-logo.svg'
 
-const BASE_TABS = [
-  { path: '/',              label: 'Overview',      shortLabel: 'Home',   icon: Home },
-  { path: '/job-scenarios', label: 'Job Scenarios', shortLabel: 'Jobs',   icon: Briefcase },
-  { path: '/credit-cards',  label: 'Statements',    shortLabel: 'Cards',  icon: CreditCard },
-  { path: '/retirement',    label: 'Retirement',    shortLabel: 'Retire', icon: PiggyBank },
-  { path: '/goals',         label: 'Goals',         shortLabel: 'Goals',  icon: Target },
-  { path: '/analysis',      label: 'Analysis',      shortLabel: 'Stats',  icon: BarChart3 },
-  { path: '/budget',        label: 'Budget',        shortLabel: 'Budget', icon: ClipboardList },
+const TABS = [
+  { path: '/dashboard',     label: 'Dashboard',     shortLabel: 'Dash',      icon: LayoutDashboard },
+  { path: '/',              label: 'Burndown',      shortLabel: 'Home',      icon: Home },
+  { path: '/job-scenarios', label: 'Job Scenarios', shortLabel: 'Jobs',      icon: Briefcase },
+  { path: '/credit-cards',  label: 'Transactions',  shortLabel: 'Cards',     icon: CreditCard },
+  { path: '/retirement',    label: 'Retirement',    shortLabel: 'Retire',    icon: PiggyBank },
+  { path: '/goals',         label: 'Goals',         shortLabel: 'Goals',     icon: Target },
+  { path: '/analysis',      label: 'Analysis',      shortLabel: 'Stats',     icon: BarChart3 },
+  { path: '/budget',        label: 'Budget',        shortLabel: 'Budget',    icon: ClipboardList },
 ]
 
-const ADMIN_TAB = { path: '/admin', label: 'Admin', shortLabel: 'Admin', icon: ShieldCheck }
-
-export default function Header({ rightSlot, isSuperAdmin }) {
+export default function Header({ rightSlot }) {
   const location = useLocation()
   const navigate = useNavigate()
   const activePath = location.pathname.replace(/\/+$/, '') || '/'
 
-  const tabs = useMemo(() =>
-    isSuperAdmin ? [...BASE_TABS, ADMIN_TAB] : BASE_TABS,
-    [isSuperAdmin],
-  )
+  const tabs = TABS
   const [visible, setVisible] = useState(true)
   const lastScrollY = useRef(0)
   const ticking = useRef(false)

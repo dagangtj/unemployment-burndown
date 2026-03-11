@@ -23,8 +23,6 @@ function decodeTokenPayload(token) {
   }
 }
 
-let _refreshTimer = null
-
 export function useAuth() {
   const [authed, setAuthed] = useState(false)
   const [user, setUser] = useState(null)
@@ -35,12 +33,14 @@ export function useAuth() {
   const [impersonating, setImpersonating] = useState(false)
 
   const logoutRef = useRef(null)
+  const refreshTimerRef = useRef(null)
+  const scheduleRefreshRef = useRef(null)
 
   // Schedule proactive token refresh before expiry
   const scheduleRefresh = useCallback((token) => {
-    if (_refreshTimer) {
-      clearTimeout(_refreshTimer)
-      _refreshTimer = null
+    if (refreshTimerRef.current) {
+      clearTimeout(refreshTimerRef.current)
+      refreshTimerRef.current = null
     }
     const payload = decodeTokenPayload(token)
     if (!payload || !payload.exp) return
@@ -51,23 +51,31 @@ export function useAuth() {
       // Token is already near expiry — refresh immediately
       refreshTokenSingleton().then(newToken => {
         if (newToken) {
-          scheduleRefresh(newToken)
+          scheduleRefreshRef.current(newToken)
         } else if (logoutRef.current) {
           logoutRef.current()
         }
+      }).catch(() => {
+        if (logoutRef.current) logoutRef.current()
       })
       return
     }
 
-    _refreshTimer = setTimeout(async () => {
-      const newToken = await refreshTokenSingleton()
-      if (newToken) {
-        scheduleRefresh(newToken)
-      } else if (logoutRef.current) {
-        logoutRef.current()
-      }
+    refreshTimerRef.current = setTimeout(() => {
+      refreshTokenSingleton().then(newToken => {
+        if (newToken) {
+          scheduleRefreshRef.current(newToken)
+        } else if (logoutRef.current) {
+          logoutRef.current()
+        }
+      }).catch(() => {
+        if (logoutRef.current) logoutRef.current()
+      })
     }, delay)
   }, [])
+
+  // Keep scheduleRefreshRef in sync so recursive/async calls use the latest version
+  useEffect(() => { scheduleRefreshRef.current = scheduleRefresh }, [scheduleRefresh])
 
   // Check for existing token on mount
   useEffect(() => {
@@ -106,9 +114,9 @@ export function useAuth() {
 
     return () => {
       ac.abort()
-      if (_refreshTimer) {
-        clearTimeout(_refreshTimer)
-        _refreshTimer = null
+      if (refreshTimerRef.current) {
+        clearTimeout(refreshTimerRef.current)
+        refreshTimerRef.current = null
       }
     }
   }, [scheduleRefresh])
@@ -292,9 +300,9 @@ export function useAuth() {
   }, [scheduleRefresh])
 
   const logout = useCallback(() => {
-    if (_refreshTimer) {
-      clearTimeout(_refreshTimer)
-      _refreshTimer = null
+    if (refreshTimerRef.current) {
+      clearTimeout(refreshTimerRef.current)
+      refreshTimerRef.current = null
     }
     clearToken()
     sessionStorage.removeItem(ADMIN_TOKEN_KEY)
@@ -322,10 +330,10 @@ export function useAuth() {
     const channel = new BroadcastChannel('burndown_auth')
     channel.onmessage = (event) => {
       if (event.data?.type === 'logout') {
-        // Another tab logged out � clear local state without re-broadcasting
-        if (_refreshTimer) {
-          clearTimeout(_refreshTimer)
-          _refreshTimer = null
+        // Another tab logged out — clear local state without re-broadcasting
+        if (refreshTimerRef.current) {
+          clearTimeout(refreshTimerRef.current)
+          refreshTimerRef.current = null
         }
         clearToken()
         sessionStorage.removeItem(ADMIN_TOKEN_KEY)
@@ -348,13 +356,13 @@ export function useAuth() {
   // Helper to get current token for API calls (re-export for consumers)
   const getTokenCb = useCallback(() => getToken(), [])
 
-  const updateProfile = useCallback(async ({ profileColor, avatarDataUrl } = {}) => {
+  const updateProfile = useCallback(async ({ profileColor, avatarDataUrl, firstName, lastName } = {}) => {
     const token = getToken()
     try {
       const res = await fetch(`${API_BASE}/api/auth/profile`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ profileColor, avatarDataUrl }),
+        body: JSON.stringify({ profileColor, avatarDataUrl, firstName, lastName }),
       })
       const data = await safeJson(res)
       if (!res.ok) return { ok: false, error: extractError(data) || 'Update failed' }
@@ -362,6 +370,8 @@ export function useAuth() {
         ...prev,
         ...(profileColor !== undefined && { profileColor }),
         ...(avatarDataUrl !== undefined && { avatarDataUrl }),
+        ...(firstName !== undefined && { firstName }),
+        ...(lastName !== undefined && { lastName }),
       }))
       return { ok: true }
     } catch (e) {
