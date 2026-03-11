@@ -1,119 +1,64 @@
 import { render, screen } from '../../test/test-utils'
 import { Routes, Route } from 'react-router-dom'
 import ProtectedRoute from './ProtectedRoute'
+import * as apiClient from '../../utils/apiClient'
 
-// Mock useAuth since ProtectedRoute calls it internally
-vi.mock('../../hooks/useAuth')
-import { useAuth } from '../../hooks/useAuth'
+vi.mock('../../utils/apiClient', async () => {
+  const actual = await vi.importActual('../../utils/apiClient')
+  return { ...actual, getToken: vi.fn() }
+})
+
+function renderWithRoutes({ user, requireAdmin, route = '/protected' } = {}) {
+  return render(
+    <Routes>
+      <Route path="/" element={<div>home page</div>} />
+      <Route path="/login" element={<div>login page</div>} />
+      <Route
+        path="/protected"
+        element={
+          <ProtectedRoute user={user} requireAdmin={requireAdmin}>
+            <div>secret content</div>
+          </ProtectedRoute>
+        }
+      />
+    </Routes>,
+    { route }
+  )
+}
 
 describe('ProtectedRoute', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('renders children when authed', () => {
-    useAuth.mockReturnValue({ authed: true, user: { id: '1' }, loading: false })
-    window.history.pushState({}, '', '/dashboard')
-    render(
-      <Routes>
-        <Route path="/dashboard" element={
-          <ProtectedRoute>
-            <div>Dashboard Content</div>
-          </ProtectedRoute>
-        } />
-      </Routes>
-    )
-    expect(screen.getByText('Dashboard Content')).toBeInTheDocument()
+  it('renders children when token exists', () => {
+    apiClient.getToken.mockReturnValue('valid-token')
+    renderWithRoutes({ user: { id: '1' } })
+    expect(screen.getByText('secret content')).toBeInTheDocument()
   })
 
-  it('redirects to / when not authed', () => {
-    useAuth.mockReturnValue({ authed: false, user: null, loading: false })
-    window.history.pushState({}, '', '/dashboard')
-    render(
-      <Routes>
-        <Route path="/" element={<div>Login Page</div>} />
-        <Route path="/dashboard" element={
-          <ProtectedRoute>
-            <div>Dashboard Content</div>
-          </ProtectedRoute>
-        } />
-      </Routes>
-    )
-    expect(screen.queryByText('Dashboard Content')).not.toBeInTheDocument()
-    expect(screen.getByText('Login Page')).toBeInTheDocument()
+  it('redirects to / when token is missing', () => {
+    apiClient.getToken.mockReturnValue(null)
+    renderWithRoutes({ user: null })
+    expect(screen.queryByText('secret content')).not.toBeInTheDocument()
+    expect(screen.getByText('login page')).toBeInTheDocument()
   })
 
-  it('renders nothing while loading', () => {
-    useAuth.mockReturnValue({ authed: false, user: null, loading: true })
-    window.history.pushState({}, '', '/dashboard')
-    const { container } = render(
-      <Routes>
-        <Route path="/dashboard" element={
-          <ProtectedRoute>
-            <div>Dashboard Content</div>
-          </ProtectedRoute>
-        } />
-      </Routes>
-    )
-    expect(screen.queryByText('Dashboard Content')).not.toBeInTheDocument()
-    expect(container.innerHTML).toBe('')
+  it('allows admin users when requireAdmin is set', () => {
+    apiClient.getToken.mockReturnValue('valid-token')
+    renderWithRoutes({ user: { id: '1', isSuperAdmin: true }, requireAdmin: true })
+    expect(screen.getByText('secret content')).toBeInTheDocument()
   })
 
-  it('redirects non-admin users from admin routes', () => {
-    useAuth.mockReturnValue({ authed: true, user: { id: '1' }, loading: false })
-    window.history.pushState({}, '', '/admin')
-    render(
-      <Routes>
-        <Route path="/" element={<div>Home</div>} />
-        <Route path="/admin" element={
-          <ProtectedRoute requireAdmin>
-            <div>Admin Panel</div>
-          </ProtectedRoute>
-        } />
-      </Routes>
-    )
-    expect(screen.queryByText('Admin Panel')).not.toBeInTheDocument()
-    expect(screen.getByText('Home')).toBeInTheDocument()
+  it('redirects non-admin users when requireAdmin is set', () => {
+    apiClient.getToken.mockReturnValue('valid-token')
+    renderWithRoutes({ user: { id: '1' }, requireAdmin: true })
+    expect(screen.queryByText('secret content')).not.toBeInTheDocument()
+    expect(screen.getByText('home page')).toBeInTheDocument()
   })
 
-  it('allows superadmin users to access admin routes', () => {
-    useAuth.mockReturnValue({ authed: true, user: { id: '1', isSuperAdmin: true }, loading: false })
-    window.history.pushState({}, '', '/admin')
-    render(
-      <Routes>
-        <Route path="/admin" element={
-          <ProtectedRoute requireAdmin>
-            <div>Admin Panel</div>
-          </ProtectedRoute>
-        } />
-      </Routes>
-    )
-    expect(screen.getByText('Admin Panel')).toBeInTheDocument()
-  })
-
-  it('renders child routes via Outlet when used as layout route', () => {
-    useAuth.mockReturnValue({ authed: true, user: { id: '1' }, loading: false })
-    window.history.pushState({}, '', '/protected/nested')
-    render(
-      <Routes>
-        <Route element={<ProtectedRoute />}>
-          <Route path="/protected/nested" element={<div>Nested Content</div>} />
-        </Route>
-      </Routes>
-    )
-    expect(screen.getByText('Nested Content')).toBeInTheDocument()
-  })
-
-  it('redirects child routes via Outlet when not authed', () => {
-    useAuth.mockReturnValue({ authed: false, user: null, loading: false })
-    window.history.pushState({}, '', '/protected/nested')
-    render(
-      <Routes>
-        <Route path="/" element={<div>Login Page</div>} />
-        <Route element={<ProtectedRoute />}>
-          <Route path="/protected/nested" element={<div>Nested Content</div>} />
-        </Route>
-      </Routes>
-    )
-    expect(screen.queryByText('Nested Content')).not.toBeInTheDocument()
-    expect(screen.getByText('Login Page')).toBeInTheDocument()
+  it('redirects when requireAdmin and user is null', () => {
+    apiClient.getToken.mockReturnValue('valid-token')
+    renderWithRoutes({ user: null, requireAdmin: true })
+    expect(screen.queryByText('secret content')).not.toBeInTheDocument()
+    expect(screen.getByText('home page')).toBeInTheDocument()
   })
 })
