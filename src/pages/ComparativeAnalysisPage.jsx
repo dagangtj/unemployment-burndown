@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 import SectionCard from '../components/layout/SectionCard'
 import YearOverYearChart from '../components/chart/YearOverYearChart'
 import ScenarioComparisonChart from '../components/chart/ScenarioComparisonChart'
@@ -24,6 +25,7 @@ export default function ComparativeAnalysisPage({
   currentNetBurn,
   monthlyBenefits,
 }) {
+  useDocumentTitle('Analysis')
   const [activeTab, setActiveTab] = useState('all')
 
   const hasScenarios = jobScenarios?.length > 0 && jobScenarioResults
