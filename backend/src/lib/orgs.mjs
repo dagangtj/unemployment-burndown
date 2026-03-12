@@ -14,7 +14,7 @@ function doc() {
 }
 
 function generateOrgId() { return `org_${crypto.randomBytes(8).toString('hex')}` }
-function generateJoinCode() { return crypto.randomBytes(4).toString('hex').toUpperCase() }
+function generateJoinCode() { return crypto.randomBytes(16).toString('hex').toUpperCase() }
 
 export async function createOrg({ name, ownerId }) {
   const orgId = generateOrgId()
@@ -59,6 +59,19 @@ export async function regenerateJoinCode(orgId) {
     },
   }))
   return newCode
+}
+
+export async function updateOrgName(orgId, name) {
+  await doc().send(new UpdateCommand({
+    TableName: TABLE,
+    Key: { orgId },
+    UpdateExpression: 'SET #n = :n, updatedAt = :u',
+    ExpressionAttributeNames: { '#n': 'name' },
+    ExpressionAttributeValues: {
+      ':n': name,
+      ':u': new Date().toISOString(),
+    },
+  }))
 }
 
 export async function listAllOrgs({ limit, exclusiveStartKey } = {}) {

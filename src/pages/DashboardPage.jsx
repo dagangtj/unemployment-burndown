@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 import usePersistedState from '../hooks/usePersistedState'
 import SectionCard from '../components/layout/SectionCard'
 import DashboardWidgetCard from '../components/dashboard/DashboardWidgetCard'
@@ -48,6 +49,7 @@ const WIDGET_REGISTRY = [
 const CATEGORIES = [...new Set(WIDGET_REGISTRY.map(w => w.category))]
 
 export default function DashboardPage() {
+  useDocumentTitle('Dashboard')
   const navigate = useNavigate()
   const [pinnedIds, setPinnedIds] = usePersistedState('dashboard-pinned-widgets', [])
   const [showPicker, setShowPicker] = useState(false)

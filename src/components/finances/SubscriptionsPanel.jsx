@@ -46,11 +46,12 @@ export default function SubscriptionsPanel({ subscriptions, onChange, people = [
       {/* Column headers — desktop only */}
       <div
         className="hidden sm:grid items-center gap-2 text-xs uppercase tracking-wider font-semibold px-1"
-        style={{ gridTemplateColumns: '20px 32px 1fr 130px 32px 32px 32px', color: 'var(--text-secondary)' }}
+        style={{ gridTemplateColumns: '20px 32px 1fr 1fr 130px 32px 32px 32px', color: 'var(--text-secondary)' }}
       >
         <span></span>
         <span></span>
         <span>Service / Name</span>
+        <span>Note</span>
         <span>Monthly Cost</span>
         <span></span>
         <span></span>
@@ -65,7 +66,7 @@ export default function SubscriptionsPanel({ subscriptions, onChange, people = [
           return (
             <div
               key={sub.id}
-              className={`row-savings-sm flex flex-col gap-2 sm:grid sm:items-center rounded-lg transition-all ${
+              className={`row-sub-sm flex flex-col gap-2 sm:grid sm:items-center rounded-lg transition-all ${
                 draggingId === sub.id ? 'opacity-40' : ''
               } ${
                 overedId === sub.id && draggingId !== sub.id
@@ -74,7 +75,7 @@ export default function SubscriptionsPanel({ subscriptions, onChange, people = [
               } ${!isActive ? 'opacity-50' : ''} ${dimmed ? 'opacity-25' : ''}`}
               {...getItemProps(sub.id)}
             >
-              {/* Subrow 1: drag · toggle · name */}
+              {/* drag · toggle · name */}
               <div className="flex items-center gap-2 sm:contents">
                 <div
                   className="transition-colors flex items-center justify-center select-none flex-shrink-0"
@@ -114,7 +115,20 @@ export default function SubscriptionsPanel({ subscriptions, onChange, people = [
                   placeholder="e.g. Netflix"
                 />
               </div>
-              {/* Subrow 2: amount · assignee · trash */}
+              {/* note (inline) */}
+              <input
+                type="text"
+                value={sub.description || ''}
+                onChange={e => updateSub(sub.id, 'description', e.target.value)}
+                className="hidden sm:block min-w-0 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500/60"
+                style={{
+                  background: 'var(--bg-input)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-secondary)',
+                }}
+                placeholder="Add a note..."
+              />
+              {/* amount · assignee · comment · trash */}
               <div className="flex items-center gap-2 sm:contents">
                 <div
                   className="flex-1 sm:flex-none flex items-center rounded-lg px-2 py-2 focus-within:ring-1 focus-within:ring-blue-500/60"
@@ -149,21 +163,19 @@ export default function SubscriptionsPanel({ subscriptions, onChange, people = [
                   <TrashIcon />
                 </button>
               </div>
-              {/* Subrow 3: description / notes */}
-              <div className="sm:col-span-7">
-                <input
-                  type="text"
-                  value={sub.description || ''}
-                  onChange={e => updateSub(sub.id, 'description', e.target.value)}
-                  className="w-full rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500/60"
-                  style={{
-                    background: 'var(--bg-input)',
-                    border: '1px solid var(--border-subtle)',
-                    color: 'var(--text-secondary)',
-                  }}
-                  placeholder="Add a note..."
-                />
-              </div>
+              {/* note (mobile only — below the row) */}
+              <input
+                type="text"
+                value={sub.description || ''}
+                onChange={e => updateSub(sub.id, 'description', e.target.value)}
+                className="sm:hidden rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500/60"
+                style={{
+                  background: 'var(--bg-input)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-secondary)',
+                }}
+                placeholder="Add a note..."
+              />
             </div>
           )
         })}

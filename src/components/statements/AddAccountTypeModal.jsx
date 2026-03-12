@@ -14,7 +14,7 @@ import { useToast } from '../../context/ToastContext'
  *   onClose         – fn() to close modal
  *   plaid           – { createLinkToken, exchangeToken, linkedItems, syncing }
  *   onSync          – fn() to trigger balance sync after linking
- *   snapTrade       – { generateConnectUrl, fetchAccounts, loading } (optional)
+ *   snapTrade       – { connect, fetchAccounts, loading } from useSnapTrade (optional)
  */
 export default function AddAccountTypeModal({ open, onClose, plaid, onSync, snapTrade }) {
   const toast = useToast()
@@ -80,24 +80,10 @@ export default function AddAccountTypeModal({ open, onClose, plaid, onSync, snap
     setConnectingSnapTrade(true)
     setSnapTradeError(null)
     try {
-      const redirectUrl = await snapTrade.generateConnectUrl('FIDELITY')
-      const popup = window.open(redirectUrl, '_blank', 'width=800,height=700,scrollbars=yes')
-      if (popup) {
-        pollTimerRef.current = setInterval(() => {
-          if (popup.closed) {
-            clearInterval(pollTimerRef.current)
-            pollTimerRef.current = null
-            setConnectingSnapTrade(false)
-            onClose()
-            if (snapTrade.fetchAccounts) snapTrade.fetchAccounts()
-          }
-        }, 500)
-      } else {
-        // Popup blocked
-        setConnectingSnapTrade(false)
-        onClose()
-        if (snapTrade.fetchAccounts) snapTrade.fetchAccounts()
-      }
+      // snapTrade.connect() handles the popup + polling internally
+      await snapTrade.connect()
+      setConnectingSnapTrade(false)
+      onClose()
     } catch (e) {
       setSnapTradeError(e.message)
       setConnectingSnapTrade(false)

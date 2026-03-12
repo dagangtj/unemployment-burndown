@@ -162,6 +162,7 @@ button, a {
 /* Desktop grid-template-columns for finance panel rows (applied at sm+) */
 @media (min-width: 640px) {
   .row-savings-sm    { grid-template-columns: 20px 32px 1fr 130px 100px 32px 32px 32px; }
+  .row-sub-sm        { grid-template-columns: 20px 32px 1fr 1fr 130px 32px 32px 32px; }
   .row-expense-sm    { grid-template-columns: 24px 20px 1fr 110px 80px 32px 32px 32px; }
   .row-creditcard-sm { grid-template-columns: 20px 1fr 130px 130px 32px 32px 32px; }
   .row-invest-sm     { grid-template-columns: 20px 1fr 120px 72px 32px 32px 32px; }
@@ -184,6 +185,7 @@ button, a {
 /* Mobile: style panel rows as small cards for readability */
 @media (max-width: 639px) {
   .row-savings-sm,
+  .row-sub-sm,
   .row-expense-sm,
   .row-creditcard-sm,
   .row-invest-sm,

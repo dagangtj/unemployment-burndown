@@ -37,7 +37,7 @@ const SECTION_GROUPS = [
     label: 'Accounts & Scenarios',
     items: [
       { key: 'plaidAccounts', label: 'Linked Bank Accounts' },
-      { key: 'transactions', label: 'Transactions' },
+      { key: 'transactions', label: 'Spend' },
       { key: 'whatif', label: 'What-If Scenarios' },
     ],
   },

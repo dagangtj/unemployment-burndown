@@ -104,7 +104,7 @@ export default function InvestmentsPanel({ investments, onChange, people = [], f
               </div>
             </div>
             <SnapTradeConnectButton
-              generateConnectUrl={snapTrade.connect}
+              connect={snapTrade.connect}
               loading={snapTrade.loading}
               onConnect={() => snapTrade.fetchAccounts()}
             />

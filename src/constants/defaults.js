@@ -5,8 +5,8 @@ export const DEFAULTS = {
   ],
   // savingsAccounts replaces the single currentSavings number
   savingsAccounts: [
-    { id: 1, name: 'Checking Account', amount: 5000,  active: true, assignedTo: null, description: '', balanceDate: null },
-    { id: 2, name: 'Savings Account',  amount: 10000, active: true, assignedTo: null, description: '', balanceDate: null },
+    { id: 1, name: 'Checking Account', amount: 5000,  active: true, assignedTo: null, description: '', balanceDate: null, isEmergencyFund: false },
+    { id: 2, name: 'Savings Account',  amount: 10000, active: true, assignedTo: null, description: '', balanceDate: null, isEmergencyFund: true },
   ],
   furloughDate: '2026-02-21',
   unemployment: {
@@ -67,6 +67,8 @@ export const DEFAULTS = {
       runwaySafe: 12,
       benefitEndDays: 30,
       balanceMilestones: [0.5, 0.25, 0.10],
+      emergencyFundMonthsWarning: 3,   // alert when EF covers < 3 months of expenses
+      emergencyFundMonthsCritical: 1,  // critical alert when EF covers < 1 month
     },
     dismissedIds: [],
     mutedUntil: null,

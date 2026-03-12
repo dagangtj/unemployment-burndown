@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
-import { User, Mail, Building2, Shield, Key, Bell, BellOff, Trash2, AlertTriangle, Sun, Moon, Monitor, EyeOff, Briefcase, Palette, Camera, MapPin, Download, Table, FileText, Package, Database, CreditCard, TrendingUp, DollarSign } from 'lucide-react'
+import useDocumentTitle from '../hooks/useDocumentTitle'
+import { User, Users, Mail, Building2, Shield, Key, Bell, BellOff, Trash2, AlertTriangle, Sun, Moon, Monitor, EyeOff, Briefcase, Palette, Camera, MapPin, Download, Table, FileText, Package, Database, CreditCard, TrendingUp, DollarSign, Lock } from 'lucide-react'
 import {
   exportBurndownCSV,
   exportExpensesCSV,
@@ -37,16 +38,19 @@ const SNOOZE_OPTIONS = [
 ]
 
 const NAV_ITEMS = [
-  { id: 'profile', label: 'Profile', icon: User },
-  { id: 'account', label: 'Account', icon: Key },
-  { id: 'appearance', label: 'Appearance', icon: Palette },
-  { id: 'notifications', label: 'Notifications', icon: Bell },
-  { id: 'properties', label: 'Properties', icon: MapPin },
-  { id: 'jobs', label: 'Job History', icon: Briefcase },
-  { id: 'data', label: 'Data', icon: Download },
+  { id: 'profile', label: 'Profile', icon: User, group: 'ACCOUNT' },
+  { id: 'account', label: 'Security', icon: Shield, group: 'ACCOUNT' },
+  { id: 'appearance', label: 'Appearance', icon: Palette, group: 'ACCOUNT' },
+  { id: 'notifications', label: 'Notifications', icon: Bell, group: 'ACCOUNT' },
+  { id: 'properties', label: 'Properties', icon: MapPin, group: 'HOUSEHOLD' },
+  { id: 'jobs', label: 'Job History', icon: Briefcase, group: 'HOUSEHOLD' },
+  { id: 'people', label: 'People', icon: Users, group: 'HOUSEHOLD' },
+  { id: 'data', label: 'Data', icon: Download, group: 'HOUSEHOLD' },
 ]
 
+
 export default function UserProfilePage({ user: userProp, updateProfile, jobs = [], onJobsChange, people = [], allTransactions = [], transactionOverrides = {}, properties = [], onPropertiesChange, exportData }) {
+  useDocumentTitle('Settings')
   const { user: authUser, logout, deleteAccount, forgotPassword } = useAuth()
   const user = userProp || authUser
   const [activeSection, setActiveSection] = useState('profile')
@@ -67,6 +71,10 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
   const [selectedColor, setSelectedColor] = useState(user?.profileColor || 'blue')
   const [avatarDataUrl, setAvatarDataUrl] = useState(user?.avatarDataUrl || null)
   const [org, setOrg] = useState(null)
+  const [orgName, setOrgName] = useState('')
+  const [orgNameSaving, setOrgNameSaving] = useState(false)
+  const [orgNameError, setOrgNameError] = useState(null)
+  const [orgNameSuccess, setOrgNameSuccess] = useState(false)
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileError, setProfileError] = useState(null)
   const [profileSuccess, setProfileSuccess] = useState(false)
@@ -78,7 +86,7 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
     function handleScroll() {
       if (isScrollingProgrammatically.current) return
       const ids = NAV_ITEMS
-        .filter(item => (item.id !== 'jobs' || onJobsChange) && (item.id !== 'properties' || onPropertiesChange))
+        .filter(item => (item.id !== 'jobs' || onJobsChange) && (item.id !== 'properties' || onPropertiesChange) && (item.id !== 'people' || user?.orgId))
         .map(item => item.id)
       let active = ids[0]
       for (const id of ids) {
@@ -94,7 +102,7 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
       window.removeEventListener('scroll', handleScroll)
       clearTimeout(scrollTimeoutRef.current)
     }
-  }, [onJobsChange, onPropertiesChange])
+  }, [onJobsChange, onPropertiesChange, user?.orgId])
 
   useEffect(() => {
     if (!user?.orgId) return
@@ -104,7 +112,7 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
         const text = await r.text()
         try { return JSON.parse(text) } catch { return null }
       })
-      .then(data => { if (data) setOrg(data) })
+      .then(data => { if (data) { setOrg(data); setOrgName(data.name || '') } })
       .catch(err => console.warn('Failed to fetch org details:', err.message))
   }, [user?.orgId])
 
@@ -140,6 +148,33 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
     }
   }
 
+  async function handleOrgNameSave() {
+    const trimmed = orgName.trim()
+    if (!trimmed) { setOrgNameError('Organization name is required'); return }
+    setOrgNameSaving(true)
+    setOrgNameError(null)
+    setOrgNameSuccess(false)
+    try {
+      const res = await fetch(`${API_BASE}/api/org`, {
+        method: 'PATCH',
+        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: trimmed }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        setOrgNameError(data.error || 'Failed to update organization name')
+      } else {
+        setOrg(prev => ({ ...prev, name: data.name }))
+        setOrgNameSuccess(true)
+        setTimeout(() => setOrgNameSuccess(false), 3000)
+      }
+    } catch {
+      setOrgNameError('Failed to update organization name')
+    } finally {
+      setOrgNameSaving(false)
+    }
+  }
+
   if (!user) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -161,33 +196,44 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
           <nav className="lg:w-56 flex-shrink-0">
             <div className="lg:sticky lg:top-16">
               <ul className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-x-visible pb-2 lg:pb-0">
-                {NAV_ITEMS.filter(item => (item.id !== 'jobs' || onJobsChange) && (item.id !== 'properties' || onPropertiesChange)).map(item => {
-                  const Icon = item.icon
-                  const isActive = activeSection === item.id
-                  return (
-                    <li key={item.id}>
-                      <button
-                        onClick={() => {
-                          setActiveSection(item.id)
-                          isScrollingProgrammatically.current = true
-                          document.getElementById(`section-${item.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                          clearTimeout(scrollTimeoutRef.current)
-                          scrollTimeoutRef.current = setTimeout(() => {
-                            isScrollingProgrammatically.current = false
-                          }, 1000)
-                        }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap"
-                        style={isActive
-                          ? { background: 'var(--bg-card)', color: 'var(--text-primary)', boxShadow: '0 1px 2px 0 rgba(0,0,0,0.05)', borderLeft: '2px solid var(--accent-blue, #3b82f6)' }
-                          : { color: 'var(--text-muted)', borderLeft: '2px solid transparent' }
-                        }
-                      >
-                        <Icon className="w-4 h-4 flex-shrink-0" />
-                        {item.label}
-                      </button>
-                    </li>
-                  )
-                })}
+                {(() => {
+                  const filtered = NAV_ITEMS.filter(item => (item.id !== 'jobs' || onJobsChange) && (item.id !== 'properties' || onPropertiesChange) && (item.id !== 'people' || user?.orgId))
+                  let lastGroup = null
+                  return filtered.map(item => {
+                    const Icon = item.icon
+                    const isActive = activeSection === item.id
+                    const showGroupLabel = item.group !== lastGroup
+                    lastGroup = item.group
+                    return (
+                      <li key={item.id}>
+                        {showGroupLabel && (
+                          <div className="hidden lg:block text-[10px] font-semibold uppercase tracking-wider px-3 pt-4 pb-1" style={{ color: 'var(--text-muted)' }}>
+                            {item.group}
+                          </div>
+                        )}
+                        <button
+                          onClick={() => {
+                            setActiveSection(item.id)
+                            isScrollingProgrammatically.current = true
+                            document.getElementById(`section-${item.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                            clearTimeout(scrollTimeoutRef.current)
+                            scrollTimeoutRef.current = setTimeout(() => {
+                              isScrollingProgrammatically.current = false
+                            }, 1000)
+                          }}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap"
+                          style={isActive
+                            ? { background: 'var(--bg-card)', color: 'var(--text-primary)', boxShadow: '0 1px 2px 0 rgba(0,0,0,0.05)', borderLeft: '2px solid var(--accent-blue, #3b82f6)' }
+                            : { color: 'var(--text-muted)', borderLeft: '2px solid transparent' }
+                          }
+                        >
+                          <Icon className="w-4 h-4 flex-shrink-0" />
+                          {item.label}
+                        </button>
+                      </li>
+                    )
+                  })
+                })()}
               </ul>
             </div>
           </nav>
@@ -276,11 +322,18 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
                     </div>
                   </div>
 
-                  {/* Email */}
+                  {/* Email (locked) */}
                   <div>
                     <label className="block text-sm font-medium mb-1" style={{ color: 'var(--text-muted)' }}>Email</label>
-                    <div className="px-3 py-2 rounded-md text-sm" style={{ color: 'var(--text-primary)', background: 'var(--bg-input, #f3f4f6)', border: '1px solid var(--border-subtle, #e5e7eb)' }}>
-                      {user.email}
+                    <div className="relative">
+                      <input
+                        type="email"
+                        value={user.email}
+                        disabled
+                        className="w-full px-3 py-2 pr-9 rounded-md text-sm cursor-not-allowed opacity-60"
+                        style={{ color: 'var(--text-primary)', background: 'var(--bg-input, #f3f4f6)', border: '1px solid var(--border-subtle, #e5e7eb)' }}
+                      />
+                      <Lock size={14} className="absolute right-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-muted)' }} />
                     </div>
                   </div>
 
@@ -288,20 +341,49 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
                   {(org || user.organizationId) && (
                     <div>
                       <label className="block text-sm font-medium mb-1" style={{ color: 'var(--text-muted)' }}>Organization</label>
-                      <div className="flex items-center justify-between px-3 py-2 rounded-md text-sm" style={{ background: 'var(--bg-input, #f3f4f6)', border: '1px solid var(--border-subtle, #e5e7eb)' }}>
-                        <span style={{ color: 'var(--text-primary)' }}>{org?.name || user.organizationName || user.organizationId}</span>
-                        {user.orgRole && (
+                      {user.orgRole === 'owner' ? (
+                        <div className="flex gap-2 items-start">
+                          <div className="flex-1">
+                            <input
+                              type="text"
+                              value={orgName}
+                              onChange={e => setOrgName(e.target.value)}
+                              placeholder="Organization name"
+                              maxLength={100}
+                              className="w-full px-3 py-2 rounded-md text-sm"
+                              style={{ color: 'var(--text-primary)', background: 'var(--bg-input, #f3f4f6)', border: '1px solid var(--border-subtle, #e5e7eb)' }}
+                            />
+                          </div>
+                          <button
+                            onClick={handleOrgNameSave}
+                            disabled={orgNameSaving || orgName.trim() === (org?.name || '')}
+                            className="px-3 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-40"
+                            style={{ background: 'var(--accent)', color: '#fff' }}
+                          >
+                            {orgNameSaving ? 'Saving…' : 'Save'}
+                          </button>
                           <span
-                            className="text-[11px] font-semibold px-2 py-0.5 rounded-full capitalize"
-                            style={{
-                              background: user.orgRole === 'owner' ? 'rgba(59,130,246,0.15)' : 'rgba(156,163,175,0.15)',
-                              color: user.orgRole === 'owner' ? '#3b82f6' : '#9ca3af',
-                            }}
+                            className="text-[11px] font-semibold px-2 py-2.5 rounded-full capitalize"
+                            style={{ background: 'rgba(59,130,246,0.15)', color: '#3b82f6' }}
                           >
                             {user.orgRole}
                           </span>
-                        )}
-                      </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between px-3 py-2 rounded-md text-sm" style={{ background: 'var(--bg-input, #f3f4f6)', border: '1px solid var(--border-subtle, #e5e7eb)' }}>
+                          <span style={{ color: 'var(--text-primary)' }}>{org?.name || user.organizationName || user.organizationId}</span>
+                          {user.orgRole && (
+                            <span
+                              className="text-[11px] font-semibold px-2 py-0.5 rounded-full capitalize"
+                              style={{ background: 'rgba(156,163,175,0.15)', color: '#9ca3af' }}
+                            >
+                              {user.orgRole}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {orgNameError && <p className="text-xs mt-1" style={{ color: 'var(--danger, #ef4444)' }}>{orgNameError}</p>}
+                      {orgNameSuccess && <p className="text-xs mt-1" style={{ color: 'var(--success, #22c55e)' }}>Organization name updated</p>}
                     </div>
                   )}
 
@@ -376,10 +458,10 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
               </div>
             </section>
 
-            {/* ── Account (Security) ── */}
+            {/* ── Security ── */}
             <section id="section-account">
               <h2 className="text-xl font-semibold pt-2 pb-2 mb-6" style={{ color: 'var(--text-primary)', borderBottom: '1px solid var(--border-subtle, #d1d5db)' }}>
-                Account
+                Security
               </h2>
 
               <div className="space-y-4">
@@ -583,6 +665,15 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
               </div>
             </section>
 
+            {/* ── Household section divider ── */}
+            {(onPropertiesChange || onJobsChange || exportData) && (
+              <div className="flex items-center gap-3 pt-4">
+                <div className="flex-1 h-px" style={{ background: 'var(--border-subtle, #e5e7eb)' }} />
+                <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Household</span>
+                <div className="flex-1 h-px" style={{ background: 'var(--border-subtle, #e5e7eb)' }} />
+              </div>
+            )}
+
             {/* ── Properties ── */}
             {onPropertiesChange && (
               <section id="section-properties">
@@ -606,6 +697,69 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
                   allTransactions={allTransactions}
                   transactionOverrides={transactionOverrides}
                 />
+              </section>
+            )}
+
+            {/* ── People ── */}
+            {user?.orgId && (
+              <section id="section-people">
+                <h2 className="text-xl font-semibold pt-2 pb-2 mb-6" style={{ color: 'var(--text-primary)', borderBottom: '1px solid var(--border-subtle, #d1d5db)' }}>
+                  People {org?.members?.length ? `(${org.members.length})` : ''}
+                </h2>
+                {!org ? (
+                  <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Loading members...</p>
+                ) : (
+                  <div className="space-y-2">
+                    {(org.members || []).map(m => {
+                      const initials = m.firstName ? m.firstName[0].toUpperCase() : (m.email || m.userId).charAt(0).toUpperCase()
+                      const color = PROFILE_COLORS[m.profileColor] || PROFILE_COLORS.blue
+                      const displayName = [m.firstName, m.lastName].filter(Boolean).join(' ') || m.email || m.userId
+                      return (
+                        <div
+                          key={m.userId}
+                          className="flex items-center gap-3 px-4 py-3 rounded-xl border"
+                          style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}
+                        >
+                          <div
+                            className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 overflow-hidden"
+                            style={{ border: `2px solid ${color}`, background: color + '22' }}
+                          >
+                            {m.avatarDataUrl ? (
+                              <img src={m.avatarDataUrl} alt="" className="w-full h-full object-cover rounded-full" />
+                            ) : (
+                              <span style={{ color }}>{initials}</span>
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+                              {displayName}
+                              {m.userId === user?.userId && (
+                                <span className="text-xs ml-1.5" style={{ color: 'var(--text-muted)' }}>(you)</span>
+                              )}
+                            </div>
+                            {(m.firstName || m.lastName) && m.email && (
+                              <div className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>{m.email}</div>
+                            )}
+                          </div>
+                          <span
+                            className="text-[10px] uppercase tracking-wide font-semibold px-2 py-0.5 rounded-full"
+                            style={{
+                              background: m.role === 'owner' ? 'rgba(59,130,246,0.1)' : 'rgba(139,92,246,0.1)',
+                              color: m.role === 'owner' ? 'var(--accent-blue)' : 'var(--accent-purple, #8b5cf6)',
+                            }}
+                          >
+                            {m.role}
+                          </span>
+                        </div>
+                      )
+                    })}
+                    {org.members?.length === 0 && (
+                      <p className="text-sm py-4 text-center" style={{ color: 'var(--text-muted)' }}>
+                        No members yet. Invite people from the Household Settings.
+                      </p>
+                    )}
+                  </div>
+                )}
               </section>
             )}
 

@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 import SectionCard from '../components/layout/SectionCard'
 import RunwayBanner from '../components/dashboard/RunwayBanner'
 import ChartTabsSection from '../components/chart/ChartTabsSection'
@@ -80,6 +81,7 @@ export default function BurndownPage({
   furloughDate,
   derivedStartDate,
   assetProceeds,
+  monthlyEssentialExpenses = 0,
   onWhatIfReset,
   templates,
   templateResults,
@@ -98,6 +100,7 @@ export default function BurndownPage({
   onLinkTransaction,
   onUnlinkTransaction,
 }) {
+  useDocumentTitle('Burndown')
   const [lookupState, setLookupState] = useState(null)
   const chartRef = useRef(null) // { overviewKey, overviewItem }
 
@@ -165,7 +168,7 @@ export default function BurndownPage({
 
       {/* Vertically stacked sections */}
       <SectionCard id="sec-savings" title="Cash & Savings Accounts" className="scroll-mt-20">
-        <SavingsPanel accounts={savingsAccounts} onChange={onSavingsChange} people={people} plaidLinkedItems={plaid?.linkedItems || []} loading={loading} />
+        <SavingsPanel accounts={savingsAccounts} onChange={onSavingsChange} people={people} plaidLinkedItems={plaid?.linkedItems || []} loading={loading} monthlyEssentialExpenses={monthlyEssentialExpenses} />
       </SectionCard>
 
       <SectionCard id="sec-unemployment" title="Unemployment Benefits" className="scroll-mt-20">
