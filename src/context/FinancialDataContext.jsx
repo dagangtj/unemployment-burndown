@@ -81,7 +81,7 @@ export function FinancialDataProvider({ user, children }) {
   const [properties, setProperties] = useState(DEFAULTS.properties)
   const [homeImprovements, setHomeImprovements] = useState(DEFAULTS.homeImprovements)
   const [goals, setGoals] = useState(DEFAULTS.goals)
-  const [advertisingRevenue, setAdvertisingRevenue] = useState(DEFAULTS.advertisingRevenue)
+
   const [comments, setComments] = useState({})
   const [filterPersonId, setFilterPersonId] = useState(null)
   const [notificationPreferences, setNotificationPreferences] = useState(DEFAULTS.notificationPreferences)
@@ -138,7 +138,7 @@ export function FinancialDataProvider({ user, children }) {
     properties:         [properties, setProperties],
     homeImprovements:   [homeImprovements, setHomeImprovements],
     goals:              [goals, setGoals],
-    advertisingRevenue: [advertisingRevenue, setAdvertisingRevenue],
+
   }
 
   const { tracked, dirtySections, hasDirtyChanges, setHasDirtyChanges } = useTrackedState(stateMap, addEntry)
@@ -168,8 +168,9 @@ export function FinancialDataProvider({ user, children }) {
   const onPropertiesChange = tracked.properties
   const onHomeImprovementsChange = tracked.homeImprovements
   const onGoalsChange = tracked.goals
-  const onAdvertisingRevenueChange = tracked.advertisingRevenue
+
   const onHealthInsuranceChange = tracked.healthInsurance
+  const onAccountCustomizationsChange = tracked.accountCustomizations
 
   function onCategoryBudgetsChange(updater) {
     const next = typeof updater === 'function' ? updater(categoryBudgets) : updater
@@ -244,7 +245,7 @@ export function FinancialDataProvider({ user, children }) {
     if (snapshot.properties) setProperties(snapshot.properties)
     if (snapshot.homeImprovements) setHomeImprovements(snapshot.homeImprovements)
     if (snapshot.goals) setGoals(snapshot.goals)
-    if (snapshot.advertisingRevenue) setAdvertisingRevenue(snapshot.advertisingRevenue)
+
     if (snapshot.transactionLinks) setTransactionLinks(snapshot.transactionLinks)
     if (snapshot.transactionOverrides) setTransactionOverrides(snapshot.transactionOverrides)
     if (snapshot.accountCustomizations) setAccountCustomizations(snapshot.accountCustomizations)
@@ -465,11 +466,8 @@ export function FinancialDataProvider({ user, children }) {
 
   const allInvestments = [...investments, ...child1Investments, ...child2Investments]
 
-  const adCostsAsExpenses = (advertisingRevenue?.costs ?? [])
-    .filter(c => c.monthlyAmount)
-    .map(c => ({ id: `adcost_${c.id}`, category: c.description || 'Ad Cost', monthlyAmount: c.monthlyAmount, essential: false, assignedTo: c.assignedTo }))
-  const expensesForBurndown = [...expensesWithSubs, ...adCostsAsExpenses]
-  const monthlyIncomeForBurndown = [...monthlyIncome, ...(advertisingRevenue?.revenue ?? [])]
+  const expensesForBurndown = expensesWithSubs
+  const monthlyIncomeForBurndown = monthlyIncome
 
   // ---------------------------------------------------------------------------
   // Burndown calculations

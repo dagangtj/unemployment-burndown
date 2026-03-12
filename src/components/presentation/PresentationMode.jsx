@@ -103,8 +103,8 @@ function SlideCover({ current, base, totalSavings, hasWhatIf }) {
         />
         <StatBox
           label="Net Burn / Mo"
-          value={`${current.currentNetBurn > 0 ? '−' : '+'}${formatCurrency(Math.abs(current.currentNetBurn))}`}
-          color={current.currentNetBurn > 0 ? 'text-red-400' : 'text-emerald-400'}
+          value={`${(current.effectiveMonthlyBurn ?? current.currentNetBurn) > 0 ? '−' : '+'}${formatCurrency(Math.abs(current.effectiveMonthlyBurn ?? current.currentNetBurn))}`}
+          color={(current.effectiveMonthlyBurn ?? current.currentNetBurn) > 0 ? 'text-red-400' : 'text-emerald-400'}
           size="xl"
         />
         <StatBox

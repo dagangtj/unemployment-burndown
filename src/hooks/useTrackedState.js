@@ -51,11 +51,7 @@ const summarizeCCs = (v) => {
   const total = v.reduce((s, c) => s + getEffectivePayment(c), 0)
   return _fmtM(total) + '/mo'
 }
-const summarizeAdvertisingRevenue = (v) => {
-  const costTotal = (v?.costs || []).reduce((s, c) => s + (Number(c.monthlyAmount) || 0), 0)
-  const revTotal  = (v?.revenue || []).reduce((s, r) => s + (Number(r.monthlyAmount) || 0), 0)
-  return `spend ${_fmtM(costTotal)}/mo · revenue ${_fmtM(revTotal)}/mo`
-}
+
 const summarizeJobScenarios = (v) => `${v.length} scenario${v.length !== 1 ? 's' : ''}`
 const summarizeProperties = (v) => `${v.length} propert${v.length !== 1 ? 'ies' : 'y'}`
 const summarizeHomeImprovements = (v) => `${v.length} item${v.length !== 1 ? 's' : ''} · ${_allSum(v, 'amount')}`
@@ -93,7 +89,7 @@ const TRACKED_SECTIONS = {
   properties:           { label: 'Properties',          summarize: summarizeProperties,          diff: diffArray },
   homeImprovements:     { label: 'Home improvements',   summarize: summarizeHomeImprovements,    diff: diffArray },
   goals:                { label: 'Goals',               summarize: summarizeGoals,               diff: diffArray },
-  advertisingRevenue:   { label: 'Advertising revenue', summarize: summarizeAdvertisingRevenue,  diff: diffObject },
+
 }
 
 /**

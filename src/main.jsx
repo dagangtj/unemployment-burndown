@@ -11,6 +11,14 @@ import ScrollToTop from './components/common/ScrollToTop.jsx'
 // Validate environment variables at startup (logs warnings for missing vars)
 import './utils/env.js'
 
+// Global handler for unhandled promise rejections — catches async errors that
+// escape .catch() chains. Components inside ToastProvider get user-facing
+// notifications via UnhandledRejectionHandler; this is the safety net for
+// everything else (pre-auth, outside React tree, etc).
+window.addEventListener('unhandledrejection', (event) => {
+  console.error('Unhandled promise rejection:', event.reason)
+})
+
 // Strip trailing slash to prevent Amplify refresh routing issues
 const { pathname, search, hash } = window.location;
 if (pathname.length > 1 && pathname.endsWith('/')) {

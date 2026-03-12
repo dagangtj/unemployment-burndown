@@ -1,5 +1,6 @@
 import { getSnapTradeClient } from '../lib/snaptrade.mjs'
 import { getSnapTradeUser, putSnapTradeUser } from '../lib/snapTradeDynamo.mjs'
+import { SnapTradeBudgetExceededError } from '../lib/snaptradeBudget.mjs'
 import { requireOrg } from '../lib/auth.mjs'
 import { ok, err } from '../lib/response.mjs'
 import { createRequestLogger } from '../lib/logger.mjs'
@@ -44,6 +45,11 @@ export async function handler(event) {
   } catch (error) {
     const log = createRequestLogger('snapTradeConnect', event)
     log.error({ err: error }, 'SnapTrade connect failed')
+
+    if (error instanceof SnapTradeBudgetExceededError) {
+      return err(429, error.message)
+    }
+
     return err(500, 'An internal error occurred')
   }
 }

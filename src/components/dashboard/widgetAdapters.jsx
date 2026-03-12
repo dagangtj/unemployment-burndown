@@ -16,7 +16,7 @@ import OneTimeExpensePanel from '../finances/OneTimeExpensePanel'
 import OneTimePurchasePanel from '../finances/OneTimePurchasePanel'
 import OneTimeIncomePanel from '../finances/OneTimeIncomePanel'
 import MonthlyIncomePanel from '../finances/MonthlyIncomePanel'
-import AdvertisingRevenuePanel from '../finances/AdvertisingRevenuePanel'
+
 import PropertyPanel from '../finances/PropertyPanel'
 import HomeImprovementPanel from '../finances/HomeImprovementPanel'
 import AssetsPanel from '../finances/AssetsPanel'
@@ -39,6 +39,7 @@ const RunwayAdapter = memo(function RunwayAdapter() {
       runoutDate={fd.current.runoutDate}
       totalRunwayMonths={fd.current.totalRunwayMonths}
       currentNetBurn={fd.current.currentNetBurn}
+      effectiveMonthlyBurn={fd.current.effectiveMonthlyBurn}
       savings={fd.totalSavings}
     />
   )
@@ -184,10 +185,6 @@ const MonthlyIncomeAdapter = memo(function MonthlyIncomeAdapter() {
   return <MonthlyIncomePanel items={fd.monthlyIncome} onChange={fd.onMonthlyIncChange} people={fd.people} />
 })
 
-const AdvertisingRevenueAdapter = memo(function AdvertisingRevenueAdapter() {
-  const fd = useFinancialData()
-  return <AdvertisingRevenuePanel value={fd.advertisingRevenue} onChange={fd.onAdvertisingRevenueChange} people={fd.people} />
-})
 
 const AssetsAdapter = memo(function AssetsAdapter() {
   const fd = useFinancialData()
@@ -388,7 +385,7 @@ export const WIDGET_ADAPTERS = {
   onetimePurchases: OneTimePurchaseAdapter,
   onetimeIncome: OneTimeIncomeAdapter,
   monthlyIncome: MonthlyIncomeAdapter,
-  advertisingRevenue: AdvertisingRevenueAdapter,
+
   assets: AssetsAdapter,
   properties: PropertyAdapter,
   homeImprovements: HomeImprovementAdapter,
