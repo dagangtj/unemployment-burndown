@@ -58,10 +58,7 @@ export const DEFAULTS = {
   properties: [],
   homeImprovements: [],
   goals: [],
-  advertisingRevenue: {
-    costs: [],
-    revenue: [],
-  },
+
   notificationPreferences: {
     enabled: true,
     thresholds: {
@@ -116,5 +113,8 @@ export const DEFAULTS = {
     includesHealthInsurance: false,
     ptoPayout: 0,
     delaysUnemployment: false,
+  },
+  budgetStreak: {
+    acknowledgedMilestones: [],
   },
 }

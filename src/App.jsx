@@ -40,13 +40,13 @@ const SuperAdminPage = lazy(() => import('./pages/SuperAdminPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 import ImpersonationBanner from './components/admin/ImpersonationBanner'
 import OfflineBanner from './components/connectivity/OfflineBanner'
-import OrgSettings from './components/org/OrgSettings'
 import ProfileMenu from './components/profile/ProfileMenu'
 import { NotificationsProvider } from './context/NotificationsContext'
 import { ToastProvider } from './context/ToastContext'
 import NotificationBell from './components/notifications/NotificationBell'
 import NotificationPanel from './components/notifications/NotificationPanel'
 import ToastContainer from './components/notifications/ToastContainer'
+import UnhandledRejectionHandler from './components/common/UnhandledRejectionHandler'
 import { Search } from 'lucide-react'
 import CommandPalette from './components/layout/CommandPalette'
 import ErrorBoundary from './components/common/ErrorBoundary'
@@ -70,7 +70,7 @@ const DEFAULT_VIEW = {
     onetimePurchases: true,
     onetimeIncome:   true,
     monthlyIncome:   true,
-    advertisingRevenue: true,
+
     assets:          true,
     plaidAccounts:   true,
     transactions:    true,
@@ -163,7 +163,6 @@ export default function App() {
 function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpersonating }) {
   const [presentationMode, setPresentationMode] = useState(false)
   const [logOpen, setLogOpen] = useState(false)
-  const [orgOpen, setOrgOpen] = useState(false)
   const [viewSettings, setViewSettings] = useState(DEFAULT_VIEW)
   const [globalSelectedCardId, setGlobalSelectedCardId] = useState(null)
   const [globalSidebarCollapsed, setGlobalSidebarCollapsed] = useState(false)
@@ -207,6 +206,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
     <CommentsPanel />
     <NotificationPanel />
     <ToastContainer />
+    <UnhandledRejectionHandler />
     <SkeletonStyles />
     <div className="min-h-screen theme-page" style={{ color: 'var(--text-primary)' }}>
       <a
@@ -243,11 +243,6 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
           userName={fd.userName}
           onSetUserName={fd.setUserName}
         />
-      )}
-
-      {/* Household settings panel */}
-      {orgOpen && (
-        <OrgSettings user={user} onClose={() => setOrgOpen(false)} />
       )}
 
       <CommandPalette
@@ -294,7 +289,6 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               logCount={fd.logEntries.length}
               onPresent={() => setPresentationMode(true)}
               onSignOut={logout}
-              onHousehold={() => setOrgOpen(true)}
             />
           </div>
         }
@@ -317,7 +311,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
         loading={fd.statementsLoading}
         error={fd.statementsError}
         accountCustomizations={fd.accountCustomizations}
-        onAccountCustomizationsChange={fd.setAccountCustomizations}
+        onAccountCustomizationsChange={fd.onAccountCustomizationsChange}
         collapsed={globalSidebarCollapsed}
         onCollapsedChange={setGlobalSidebarCollapsed}
         snapTrade={fd.tierGatedSnapTrade}
@@ -348,6 +342,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
                 monthlyBenefits={fd.current.monthlyBenefits}
                 monthlyInvestments={fd.current.monthlyInvestments}
                 currentNetBurn={fd.current.currentNetBurn}
+                effectiveMonthlyBurn={fd.current.effectiveMonthlyBurn}
                 totalRunwayMonths={fd.current.totalRunwayMonths}
                 benefitEnd={fd.current.benefitEnd}
                 savingsAccounts={fd.savingsAccounts}
@@ -362,7 +357,6 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
                 jobs={fd.jobs}
                 people={fd.people}
                 filterPersonId={fd.filterPersonId}
-                advertisingRevenue={fd.advertisingRevenue}
               />
             </ErrorBoundary>
             <ErrorBoundary level="section">
@@ -423,14 +417,12 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
                 homeImprovements={fd.homeImprovements}
                 onPropertiesChange={fd.onPropertiesChange}
                 onHomeImprovementsChange={fd.onHomeImprovementsChange}
-                advertisingRevenue={fd.advertisingRevenue}
                 healthInsurance={fd.healthInsurance}
                 onHealthInsuranceChange={fd.onHealthInsuranceChange}
                 severance={fd.severance}
                 onSeveranceChange={fd.onSeveranceChange}
                 baseRunwayMonths={fd.base.totalRunwayMonths}
-                monthlyEssentialExpenses={fd.monthlyEssentialExpenses}
-                onAdvertisingRevenueChange={fd.onAdvertisingRevenueChange}
+
                 snapshots={fd.snapshots}
                 historicalDate={fd.historicalDate}
                 historicalBurndown={fd.historicalBurndown}
@@ -468,7 +460,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
             onTransactionOverride={fd.handleTransactionOverride}
             jobs={fd.jobs}
             accountCustomizations={fd.accountCustomizations}
-            onAccountCustomizationsChange={fd.setAccountCustomizations}
+            onAccountCustomizationsChange={fd.onAccountCustomizationsChange}
             membersByUserId={fd.membersByUserId}
             selectedCardId={globalSelectedCardId}
             onSelectCard={setGlobalSelectedCardId}
@@ -491,7 +483,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               effectiveExpenses={fd.current.effectiveExpenses}
               monthlyBenefits={fd.current.monthlyBenefits}
               monthlyInvestments={fd.current.monthlyInvestments}
-              currentNetBurn={fd.current.currentNetBurn}
+              currentNetBurn={fd.current.effectiveMonthlyBurn ?? fd.current.currentNetBurn}
             />
           </ErrorBoundary>
           </ProtectedRoute>
@@ -558,7 +550,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               jobScenarioResults={fd.jobScenarioResults}
               totalSavings={fd.totalSavings}
               effectiveExpenses={fd.current.effectiveExpenses}
-              currentNetBurn={fd.current.currentNetBurn}
+              currentNetBurn={fd.current.effectiveMonthlyBurn ?? fd.current.currentNetBurn}
               monthlyBenefits={fd.current.monthlyBenefits}
             />
           </ErrorBoundary>
@@ -575,8 +567,10 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               allTransactions={fd.effectiveTransactions}
               transactionOverrides={fd.transactionOverrides}
               totalSavings={fd.totalSavings}
-              currentNetBurn={fd.current.currentNetBurn}
+              currentNetBurn={fd.current.effectiveMonthlyBurn ?? fd.current.currentNetBurn}
               totalRunwayMonths={fd.current.totalRunwayMonths}
+              budgetStreak={fd.budgetStreak}
+              onBudgetStreakChange={fd.onBudgetStreakChange}
             />
           </ErrorBoundary>
           </ProtectedRoute>

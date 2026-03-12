@@ -10,7 +10,7 @@ import {
   Home, CreditCard, Briefcase, PiggyBank, Target, BarChart3,
   ClipboardList, DollarSign, TrendingUp, Shield, Wallet,
   Heart, Zap, ShoppingCart, Receipt, Building, Wrench,
-  Landmark, LineChart,
+  Landmark, LineChart, Flame,
 } from 'lucide-react'
 
 // Registry of all pinnable widgets — each maps to a real section in the app
@@ -31,7 +31,6 @@ const WIDGET_REGISTRY = [
   { id: 'onetimePurchases',  label: 'One-Time Purchases',     page: 'Burndown',      path: '/',              anchor: '#sec-onetimepurchases', icon: ShoppingCart,  category: 'Burndown',     size: 'standard' },
   { id: 'onetimeIncome',     label: 'One-Time Income',        page: 'Burndown',      path: '/',              anchor: '#sec-onetimeincome',    icon: DollarSign,   category: 'Burndown',     size: 'standard' },
   { id: 'monthlyIncome',     label: 'Monthly Income',         page: 'Burndown',      path: '/',              anchor: '#sec-monthlyincome',    icon: Wallet,       category: 'Burndown',     size: 'standard' },
-  { id: 'advertisingRevenue',label: 'Advertising Revenue',    page: 'Burndown',      path: '/',              anchor: '#sec-advertisingrevenue',icon: DollarSign,  category: 'Burndown',     size: 'standard' },
   { id: 'assets',            label: 'Assets',                 page: 'Burndown',      path: '/',              anchor: '#sec-assets',           icon: Building,     category: 'Burndown',     size: 'standard' },
   { id: 'properties',        label: 'Properties',             page: 'Burndown',      path: '/',              anchor: '#sec-properties',       icon: Building,     category: 'Burndown',     size: 'standard' },
   { id: 'homeImprovements',  label: 'Home Improvements',      page: 'Burndown',      path: '/',              anchor: '#sec-homeimprovements', icon: Wrench,       category: 'Burndown',     size: 'standard' },
@@ -45,6 +44,7 @@ const WIDGET_REGISTRY = [
   { id: 'goals',             label: 'Goals',                  page: 'Goals',         path: '/goals',         anchor: '',                      icon: Target,       category: 'Goals',        size: 'standard' },
   { id: 'analysis',          label: 'Analysis',               page: 'Analysis',      path: '/analysis',      anchor: '',                      icon: BarChart3,    category: 'Analysis',     size: 'standard' },
   { id: 'budget',            label: 'Budget',                 page: 'Budget',        path: '/budget',        anchor: '',                      icon: ClipboardList, category: 'Budget',      size: 'standard' },
+  { id: 'budgetStreak',      label: 'Budget Streak',          page: 'Budget',        path: '/budget',        anchor: '',                      icon: Flame,         category: 'Budget',      size: 'standard' },
 ]
 
 const CATEGORIES = [...new Set(WIDGET_REGISTRY.map(w => w.category))]

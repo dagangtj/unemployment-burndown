@@ -8,7 +8,6 @@ export default function ProfileMenu({
   logCount,
   onPresent,
   onSignOut,
-  onHousehold,
 }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
@@ -135,23 +134,6 @@ export default function ProfileMenu({
               <line x1="12" y1="17" x2="12" y2="21" />
             </svg>
             <span className="flex-1 text-left">Present</span>
-          </button>
-
-          {/* Household */}
-          <button
-            onClick={() => { onHousehold(); setOpen(false) }}
-            className={menuItemClass}
-            style={menuItemStyle}
-            onMouseEnter={hoverOn}
-            onMouseLeave={hoverOff}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
-            <span className="flex-1 text-left">Household</span>
           </button>
 
           {/* Settings */}
