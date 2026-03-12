@@ -66,7 +66,7 @@ describe('UserProfilePage', () => {
     render(<UserProfilePage />)
 
     expect(screen.getAllByText('Profile').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('test@example.com').length).toBeGreaterThan(0)
+    expect(screen.getByDisplayValue('test@example.com')).toBeInTheDocument()
     expect(screen.getByDisplayValue('Test')).toBeInTheDocument()
     expect(screen.getByDisplayValue('User')).toBeInTheDocument()
     expect(screen.getByText('Enabled')).toBeInTheDocument()
