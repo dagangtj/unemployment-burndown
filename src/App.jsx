@@ -40,7 +40,6 @@ const SuperAdminPage = lazy(() => import('./pages/SuperAdminPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 import ImpersonationBanner from './components/admin/ImpersonationBanner'
 import OfflineBanner from './components/connectivity/OfflineBanner'
-import { useOnlineStatus } from './hooks/useOnlineStatus'
 import OrgSettings from './components/org/OrgSettings'
 import ProfileMenu from './components/profile/ProfileMenu'
 import { NotificationsProvider } from './context/NotificationsContext'
@@ -51,7 +50,6 @@ import ToastContainer from './components/notifications/ToastContainer'
 import { Search } from 'lucide-react'
 import CommandPalette from './components/layout/CommandPalette'
 import ErrorBoundary from './components/common/ErrorBoundary'
-import OfflineBanner from './components/common/OfflineBanner'
 import { useOnlineStatus } from './hooks/useOnlineStatus'
 import AppLoadingSkeleton from './components/common/AppLoadingSkeleton'
 import BurndownPageSkeleton from './components/common/BurndownPageSkeleton'
@@ -189,9 +187,8 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
 
   return (
     <>
-    {!online && <OfflineBanner />}
+    {!online && <OfflineBanner online={online} />}
     {impersonating && <ImpersonationBanner user={user} onStop={stopImpersonating} />}
-    <OfflineBanner online={online} wasOffline={wasOffline} />
     <ToastProvider>
     <NotificationsProvider
       burndown={fd.current}
@@ -211,7 +208,6 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
     <NotificationPanel />
     <ToastContainer />
     <SkeletonStyles />
-    <OfflineBanner />
     <div className="min-h-screen theme-page" style={{ color: 'var(--text-primary)' }}>
       <a
         href="#main-content"

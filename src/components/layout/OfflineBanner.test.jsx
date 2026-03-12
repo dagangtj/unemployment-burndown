@@ -27,6 +27,7 @@ describe('OfflineBanner', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument()
 
     act(() => {
+      Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
       window.dispatchEvent(new Event('online'))
     })
 
