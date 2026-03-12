@@ -44,6 +44,7 @@ import { ToastProvider } from './context/ToastContext'
 import NotificationBell from './components/notifications/NotificationBell'
 import NotificationPanel from './components/notifications/NotificationPanel'
 import ToastContainer from './components/notifications/ToastContainer'
+import UnhandledRejectionHandler from './components/common/UnhandledRejectionHandler'
 import { Search } from 'lucide-react'
 import CommandPalette from './components/layout/CommandPalette'
 import ErrorBoundary from './components/common/ErrorBoundary'
@@ -165,6 +166,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
     <CommentsPanel />
     <NotificationPanel />
     <ToastContainer />
+    <UnhandledRejectionHandler />
     <SkeletonStyles />
     <div className="min-h-screen theme-page" style={{ color: 'var(--text-primary)' }}>
       <a
