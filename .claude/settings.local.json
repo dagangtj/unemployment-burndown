@@ -55,7 +55,8 @@
       "Bash(cd \"C:\\\\Users\\\\GIBBY\\\\Desktop\\\\claude_code\\\\projects\\\\2026-03-26_unemployment_finance_tool\\\\unemployment-burndown\" && gh run list --branch feat/health-insurance-coverage-689 --limit 5)",
       "Bash(cd \"C:\\\\Users\\\\GIBBY\\\\Desktop\\\\claude_code\\\\projects\\\\2026-03-26_unemployment_finance_tool\\\\unemployment-burndown\" && gh run view 22916755756 --log-failed 2>&1 | grep -E \"error\" | grep -v \"##\\\\[warning\\\\]\\\\|no-undef\\\\|no-func\\\\|rules-of-hooks\\\\|no-debugger\\\\|no-duplicate\" | head -20)",
       "Bash(cd \"C:\\\\Users\\\\GIBBY\\\\Desktop\\\\claude_code\\\\projects\\\\2026-03-26_unemployment_finance_tool\\\\unemployment-burndown\" && gh run view 22916755756 --log-failed 2>&1 | grep -E \"FAIL |●|AssertionError\" | head -30)",
-      "Bash(cd \"C:\\\\Users\\\\GIBBY\\\\Desktop\\\\claude_code\\\\projects\\\\2026-03-26_unemployment_finance_tool\\\\unemployment-burndown\" && npx vitest run src/context/TierContext.test.jsx src/components/common/PremiumGate.test.jsx 2>&1 | tail -20)"
+      "Bash(cd \"C:\\\\Users\\\\GIBBY\\\\Desktop\\\\claude_code\\\\projects\\\\2026-03-26_unemployment_finance_tool\\\\unemployment-burndown\" && npx vitest run src/context/TierContext.test.jsx src/components/common/PremiumGate.test.jsx 2>&1 | tail -20)",
+      "mcp__Claude_Preview__preview_start"
     ]
   }
 }
