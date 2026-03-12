@@ -138,6 +138,7 @@ export function FinancialDataProvider({ user, children }) {
     homeImprovements:   [homeImprovements, setHomeImprovements],
     goals:              [goals, setGoals],
     advertisingRevenue: [advertisingRevenue, setAdvertisingRevenue],
+    accountCustomizations: [accountCustomizations, setAccountCustomizations],
   }
 
   const { tracked, dirtySections, hasDirtyChanges, setHasDirtyChanges } = useTrackedState(stateMap, addEntry)
@@ -169,6 +170,7 @@ export function FinancialDataProvider({ user, children }) {
   const onGoalsChange = tracked.goals
   const onAdvertisingRevenueChange = tracked.advertisingRevenue
   const onHealthInsuranceChange = tracked.healthInsurance
+  const onAccountCustomizationsChange = tracked.accountCustomizations
 
   function onCategoryBudgetsChange(updater) {
     const next = typeof updater === 'function' ? updater(categoryBudgets) : updater
@@ -531,7 +533,7 @@ export function FinancialDataProvider({ user, children }) {
     onInvestmentsChange, onChild1InvestmentsChange, onChild2InvestmentsChange,
     onSubsChange, onCreditCardsChange, onJobScenariosChange, onRetirementChange,
     onPropertiesChange, onHomeImprovementsChange, onGoalsChange,
-    onAdvertisingRevenueChange, onHealthInsuranceChange, onSeveranceChange, onCategoryBudgetsChange,
+    onAdvertisingRevenueChange, onHealthInsuranceChange, onSeveranceChange, onCategoryBudgetsChange, onAccountCustomizationsChange,
 
     // Transaction link handlers
     txnToOverviewMap, handleLinkTransaction, handleUnlinkTransaction, handleTransactionOverride,
