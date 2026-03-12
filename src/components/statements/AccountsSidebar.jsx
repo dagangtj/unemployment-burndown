@@ -238,7 +238,7 @@ export default function AccountsSidebar({
 
   // Handle deleting a single account via API
   const handleDeleteAccount = useCallback(async ({ accountId, accountType, deleteStatements }) => {
-    await apiFetch('/accounts/delete', {
+    await apiFetch('/api/accounts/delete', {
       method: 'POST',
       body: JSON.stringify({ accountId, accountType, deleteStatements }),
     })
