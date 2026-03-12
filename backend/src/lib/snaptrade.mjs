@@ -1,4 +1,4 @@
-import Snaptrade from 'snaptrade-typescript-sdk'
+import { Snaptrade } from 'snaptrade-typescript-sdk'
 import { checkBudget, incrementCallCount, SnapTradeBudgetExceededError } from './snaptradeBudget.mjs'
 
 let _client = null
