@@ -14,7 +14,7 @@ function doc() {
 }
 
 function generateOrgId() { return `org_${crypto.randomBytes(8).toString('hex')}` }
-function generateJoinCode() { return crypto.randomBytes(4).toString('hex').toUpperCase() }
+function generateJoinCode() { return crypto.randomBytes(16).toString('hex').toUpperCase() }
 
 export async function createOrg({ name, ownerId }) {
   const orgId = generateOrgId()
