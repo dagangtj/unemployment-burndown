@@ -8,21 +8,33 @@ function wrapper(user) {
 }
 
 describe('useTier', () => {
-  it('defaults to premium when no user is provided', () => {
+  it('defaults to free when no user is provided', () => {
     const { result } = renderHook(() => useTier(), { wrapper: wrapper(null) })
-    expect(result.current.tier).toBe('premium')
-    expect(result.current.isPremium).toBe(true)
+    expect(result.current.tier).toBe('free')
+    expect(result.current.isPremium).toBe(false)
   })
 
-  it('defaults to premium when user has no tier', () => {
+  it('defaults to free when user has no tier', () => {
     const { result } = renderHook(() => useTier(), { wrapper: wrapper({ email: 'test@test.com' }) })
-    expect(result.current.tier).toBe('premium')
-    expect(result.current.isPremium).toBe(true)
+    expect(result.current.tier).toBe('free')
+    expect(result.current.isPremium).toBe(false)
   })
 
-  it('returns premium when user.tier is premium', () => {
+  it('returns isPremium true when user.tier is premium', () => {
     const { result } = renderHook(() => useTier(), { wrapper: wrapper({ email: 'test@test.com', tier: 'premium' }) })
     expect(result.current.tier).toBe('premium')
+    expect(result.current.isPremium).toBe(true)
+  })
+
+  it('returns isPremium false when user.tier is free', () => {
+    const { result } = renderHook(() => useTier(), { wrapper: wrapper({ email: 'test@test.com', tier: 'free' }) })
+    expect(result.current.tier).toBe('free')
+    expect(result.current.isPremium).toBe(false)
+  })
+
+  it('returns isPremium true when user is superAdmin regardless of tier', () => {
+    const { result } = renderHook(() => useTier(), { wrapper: wrapper({ email: 'test@test.com', tier: 'free', isSuperAdmin: true }) })
+    expect(result.current.tier).toBe('free')
     expect(result.current.isPremium).toBe(true)
   })
 })
