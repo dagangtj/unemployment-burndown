@@ -61,6 +61,7 @@ const NAV_GROUPS = [
 const NAV_ITEMS = NAV_GROUPS.flatMap(g => g.items)
 
 export default function UserProfilePage({ user: userProp, updateProfile, jobs = [], onJobsChange, people = [], allTransactions = [], transactionOverrides = {}, properties = [], onPropertiesChange, exportData }) {
+  useDocumentTitle('Settings')
   const { user: authUser, logout, deleteAccount, forgotPassword } = useAuth()
   const user = userProp || authUser
   const [activeSection, setActiveSection] = useState('profile')
@@ -81,6 +82,10 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
   const [selectedColor, setSelectedColor] = useState(user?.profileColor || 'blue')
   const [avatarDataUrl, setAvatarDataUrl] = useState(user?.avatarDataUrl || null)
   const [org, setOrg] = useState(null)
+  const [orgName, setOrgName] = useState('')
+  const [orgNameSaving, setOrgNameSaving] = useState(false)
+  const [orgNameError, setOrgNameError] = useState(null)
+  const [orgNameSuccess, setOrgNameSuccess] = useState(false)
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileError, setProfileError] = useState(null)
   const [profileSuccess, setProfileSuccess] = useState(false)
@@ -117,7 +122,7 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
       window.removeEventListener('scroll', handleScroll)
       clearTimeout(scrollTimeoutRef.current)
     }
-  }, [onJobsChange, onPropertiesChange])
+  }, [onJobsChange, onPropertiesChange, user?.orgId])
 
   useEffect(() => {
     if (!user?.orgId) return
@@ -127,7 +132,7 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
         const text = await r.text()
         try { return JSON.parse(text) } catch { return null }
       })
-      .then(data => { if (data) setOrg(data) })
+      .then(data => { if (data) { setOrg(data); setOrgName(data.name || '') } })
       .catch(err => console.warn('Failed to fetch org details:', err.message))
   }, [user?.orgId])
 
@@ -260,6 +265,33 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
     } else {
       setProfileSuccess(true)
       setTimeout(() => setProfileSuccess(false), 3000)
+    }
+  }
+
+  async function handleOrgNameSave() {
+    const trimmed = orgName.trim()
+    if (!trimmed) { setOrgNameError('Organization name is required'); return }
+    setOrgNameSaving(true)
+    setOrgNameError(null)
+    setOrgNameSuccess(false)
+    try {
+      const res = await fetch(`${API_BASE}/api/org`, {
+        method: 'PATCH',
+        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: trimmed }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        setOrgNameError(data.error || 'Failed to update organization name')
+      } else {
+        setOrg(prev => ({ ...prev, name: data.name }))
+        setOrgNameSuccess(true)
+        setTimeout(() => setOrgNameSuccess(false), 3000)
+      }
+    } catch {
+      setOrgNameError('Failed to update organization name')
+    } finally {
+      setOrgNameSaving(false)
     }
   }
 
@@ -421,11 +453,18 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
                     </div>
                   </div>
 
-                  {/* Email */}
+                  {/* Email (locked) */}
                   <div>
                     <label className="block text-sm font-medium mb-1" style={{ color: 'var(--text-muted)' }}>Email</label>
-                    <div className="px-3 py-2 rounded-md text-sm" style={{ color: 'var(--text-primary)', background: 'var(--bg-input, #f3f4f6)', border: '1px solid var(--border-subtle, #e5e7eb)' }}>
-                      {user.email}
+                    <div className="relative">
+                      <input
+                        type="email"
+                        value={user.email}
+                        disabled
+                        className="w-full px-3 py-2 pr-9 rounded-md text-sm cursor-not-allowed opacity-60"
+                        style={{ color: 'var(--text-primary)', background: 'var(--bg-input, #f3f4f6)', border: '1px solid var(--border-subtle, #e5e7eb)' }}
+                      />
+                      <Lock size={14} className="absolute right-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-muted)' }} />
                     </div>
                   </div>
 
@@ -433,20 +472,49 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
                   {(org || user.organizationId) && (
                     <div>
                       <label className="block text-sm font-medium mb-1" style={{ color: 'var(--text-muted)' }}>Organization</label>
-                      <div className="flex items-center justify-between px-3 py-2 rounded-md text-sm" style={{ background: 'var(--bg-input, #f3f4f6)', border: '1px solid var(--border-subtle, #e5e7eb)' }}>
-                        <span style={{ color: 'var(--text-primary)' }}>{org?.name || user.organizationName || user.organizationId}</span>
-                        {user.orgRole && (
+                      {user.orgRole === 'owner' ? (
+                        <div className="flex gap-2 items-start">
+                          <div className="flex-1">
+                            <input
+                              type="text"
+                              value={orgName}
+                              onChange={e => setOrgName(e.target.value)}
+                              placeholder="Organization name"
+                              maxLength={100}
+                              className="w-full px-3 py-2 rounded-md text-sm"
+                              style={{ color: 'var(--text-primary)', background: 'var(--bg-input, #f3f4f6)', border: '1px solid var(--border-subtle, #e5e7eb)' }}
+                            />
+                          </div>
+                          <button
+                            onClick={handleOrgNameSave}
+                            disabled={orgNameSaving || orgName.trim() === (org?.name || '')}
+                            className="px-3 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-40"
+                            style={{ background: 'var(--accent)', color: '#fff' }}
+                          >
+                            {orgNameSaving ? 'Saving…' : 'Save'}
+                          </button>
                           <span
-                            className="text-[11px] font-semibold px-2 py-0.5 rounded-full capitalize"
-                            style={{
-                              background: user.orgRole === 'owner' ? 'rgba(59,130,246,0.15)' : 'rgba(156,163,175,0.15)',
-                              color: user.orgRole === 'owner' ? '#3b82f6' : '#9ca3af',
-                            }}
+                            className="text-[11px] font-semibold px-2 py-2.5 rounded-full capitalize"
+                            style={{ background: 'rgba(59,130,246,0.15)', color: '#3b82f6' }}
                           >
                             {user.orgRole}
                           </span>
-                        )}
-                      </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between px-3 py-2 rounded-md text-sm" style={{ background: 'var(--bg-input, #f3f4f6)', border: '1px solid var(--border-subtle, #e5e7eb)' }}>
+                          <span style={{ color: 'var(--text-primary)' }}>{org?.name || user.organizationName || user.organizationId}</span>
+                          {user.orgRole && (
+                            <span
+                              className="text-[11px] font-semibold px-2 py-0.5 rounded-full capitalize"
+                              style={{ background: 'rgba(156,163,175,0.15)', color: '#9ca3af' }}
+                            >
+                              {user.orgRole}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {orgNameError && <p className="text-xs mt-1" style={{ color: 'var(--danger, #ef4444)' }}>{orgNameError}</p>}
+                      {orgNameSuccess && <p className="text-xs mt-1" style={{ color: 'var(--success, #22c55e)' }}>Organization name updated</p>}
                     </div>
                   )}
 
@@ -521,10 +589,10 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
               </div>
             </section>
 
-            {/* ── Account (Security) ── */}
+            {/* ── Security ── */}
             <section id="section-account">
               <h2 className="text-xl font-semibold pt-2 pb-2 mb-6" style={{ color: 'var(--text-primary)', borderBottom: '1px solid var(--border-subtle, #d1d5db)' }}>
-                Account
+                Security
               </h2>
 
               <div className="space-y-4">
@@ -727,6 +795,15 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
                 )}
               </div>
             </section>
+
+            {/* ── Household section divider ── */}
+            {(onPropertiesChange || onJobsChange || exportData) && (
+              <div className="flex items-center gap-3 pt-4">
+                <div className="flex-1 h-px" style={{ background: 'var(--border-subtle, #e5e7eb)' }} />
+                <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Household</span>
+                <div className="flex-1 h-px" style={{ background: 'var(--border-subtle, #e5e7eb)' }} />
+              </div>
+            )}
 
             {/* ── Properties ── */}
             {onPropertiesChange && (

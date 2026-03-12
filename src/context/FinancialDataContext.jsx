@@ -138,6 +138,7 @@ export function FinancialDataProvider({ user, children }) {
     homeImprovements:   [homeImprovements, setHomeImprovements],
     goals:              [goals, setGoals],
     advertisingRevenue: [advertisingRevenue, setAdvertisingRevenue],
+    accountCustomizations: [accountCustomizations, setAccountCustomizations],
   }
 
   const { tracked, dirtySections, hasDirtyChanges, setHasDirtyChanges } = useTrackedState(stateMap, addEntry)
@@ -169,6 +170,7 @@ export function FinancialDataProvider({ user, children }) {
   const onGoalsChange = tracked.goals
   const onAdvertisingRevenueChange = tracked.advertisingRevenue
   const onHealthInsuranceChange = tracked.healthInsurance
+  const onAccountCustomizationsChange = tracked.accountCustomizations
 
   function onCategoryBudgetsChange(updater) {
     const next = typeof updater === 'function' ? updater(categoryBudgets) : updater
@@ -411,6 +413,20 @@ export function FinancialDataProvider({ user, children }) {
     .filter(a => a.active !== false)
     .reduce((sum, a) => sum + (Number(a.amount) || 0), 0)
 
+  const emergencyFundTotal = savingsAccounts
+    .filter(a => a.active !== false && a.isEmergencyFund)
+    .reduce((sum, a) => sum + (Number(a.amount) || 0), 0)
+
+  const monthlyEssentialExpenses = expenses
+    .filter(e => e.essential)
+    .reduce((sum, e) => sum + (Number(e.monthlyAmount) || 0), 0)
+
+  const emergencyFundInfo = useMemo(() => ({
+    total: emergencyFundTotal,
+    monthsCovered: monthlyEssentialExpenses > 0 ? emergencyFundTotal / monthlyEssentialExpenses : null,
+    monthlyEssentialExpenses,
+  }), [emergencyFundTotal, monthlyEssentialExpenses])
+
   const assetProceeds = assets
     .filter(a => a.includedInWhatIf)
     .reduce((sum, a) => sum + (Number(a.estimatedValue) || 0), 0)
@@ -531,13 +547,14 @@ export function FinancialDataProvider({ user, children }) {
     onInvestmentsChange, onChild1InvestmentsChange, onChild2InvestmentsChange,
     onSubsChange, onCreditCardsChange, onJobScenariosChange, onRetirementChange,
     onPropertiesChange, onHomeImprovementsChange, onGoalsChange,
-    onAdvertisingRevenueChange, onHealthInsuranceChange, onSeveranceChange, onCategoryBudgetsChange,
+    onAdvertisingRevenueChange, onHealthInsuranceChange, onSeveranceChange, onCategoryBudgetsChange, onAccountCustomizationsChange,
 
     // Transaction link handlers
     txnToOverviewMap, handleLinkTransaction, handleUnlinkTransaction, handleTransactionOverride,
 
     // Derived values
     totalSavings, assetProceeds, derivedStartDate, effectiveStartDate,
+    emergencyFundTotal, emergencyFundInfo, monthlyEssentialExpenses,
     expensesWithSubs, allInvestments, expensesForBurndown, monthlyIncomeForBurndown,
     hasWhatIf,
 

@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { API_BASE, authHeaders, safeJson } from '../utils/apiClient'
 
+/** Max concurrent statement fetches to avoid API Gateway throttling */
+const MAX_CONCURRENCY = 6
+
 /**
  * Fetches parsed credit card statement data via the backend API.
  * No longer accesses S3 directly.
@@ -11,6 +14,34 @@ export function useStatementStorage() {
   const [loading, setLoading]       = useState(true)
   const [error, setError]           = useState(null)
   const inflightRef = useRef(new Map())
+  const queueRef = useRef([])
+  const activeRef = useRef(0)
+
+  // Process the next item in the fetch queue (concurrency-limited)
+  const processQueue = useCallback(() => {
+    while (activeRef.current < MAX_CONCURRENCY && queueRef.current.length > 0) {
+      const { statementId, resolve: res } = queueRef.current.shift()
+      activeRef.current++
+      ;(async () => {
+        try {
+          const response = await fetch(`${API_BASE}/api/statements/${statementId}`, {
+            headers: { ...authHeaders() },
+          })
+          if (!response.ok) throw new Error(`Failed to load statement ${statementId}`)
+          const data = await safeJson(response)
+          setStatements(prev => ({ ...prev, [statementId]: data }))
+          res(data)
+        } catch (e) {
+          setError(e.message)
+          res(null)
+        } finally {
+          inflightRef.current.delete(statementId)
+          activeRef.current--
+          processQueue()
+        }
+      })()
+    }
+  }, [])
 
   // Load index on mount
   useEffect(() => {
@@ -36,28 +67,16 @@ export function useStatementStorage() {
     return () => ac.abort()
   }, [])
 
-  // Lazy-load a full statement by ID (deduplicates concurrent in-flight requests)
+  // Lazy-load a full statement by ID (deduplicates + concurrency-limited)
   const loadStatement = useCallback((statementId) => {
     if (inflightRef.current.has(statementId)) return inflightRef.current.get(statementId)
-    const promise = (async () => {
-      try {
-        const res = await fetch(`${API_BASE}/api/statements/${statementId}`, {
-          headers: { ...authHeaders() },
-        })
-        if (!res.ok) throw new Error(`Failed to load statement ${statementId}`)
-        const data = await safeJson(res)
-        setStatements(prev => ({ ...prev, [statementId]: data }))
-        return data
-      } catch (e) {
-        setError(e.message)
-        return null
-      }
-    })().finally(() => {
-      inflightRef.current.delete(statementId)
+    const promise = new Promise((resolve) => {
+      queueRef.current.push({ statementId, resolve })
+      processQueue()
     })
     inflightRef.current.set(statementId, promise)
     return promise
-  }, [])
+  }, [processQueue])
 
   // Re-fetch the index (after a new statement is parsed)
   const refreshIndex = useCallback(async () => {

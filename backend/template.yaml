@@ -152,6 +152,41 @@ Globals:
       AllowOrigin: !Sub "'${AllowedOrigin}'"
 
 Resources:
+  # ---------- API Gateway Responses (CORS on errors) ----------
+  # When API Gateway itself returns 4xx/5xx (throttling, auth failures, etc.)
+  # those responses don't include Lambda's CORS headers. These Gateway Responses
+  # ensure CORS headers are present on ALL error responses so browsers don't
+  # block them as CORS failures.
+  GatewayResponseDefault4XX:
+    Type: AWS::ApiGateway::GatewayResponse
+    Properties:
+      RestApiId: !Ref ServerlessRestApi
+      ResponseType: DEFAULT_4XX
+      ResponseParameters:
+        gatewayresponse.header.Access-Control-Allow-Origin: !Sub "'${AllowedOrigin}'"
+        gatewayresponse.header.Access-Control-Allow-Headers: "'Content-Type,Authorization'"
+        gatewayresponse.header.Access-Control-Allow-Methods: "'GET,POST,PUT,DELETE,OPTIONS'"
+
+  GatewayResponseDefault5XX:
+    Type: AWS::ApiGateway::GatewayResponse
+    Properties:
+      RestApiId: !Ref ServerlessRestApi
+      ResponseType: DEFAULT_5XX
+      ResponseParameters:
+        gatewayresponse.header.Access-Control-Allow-Origin: !Sub "'${AllowedOrigin}'"
+        gatewayresponse.header.Access-Control-Allow-Headers: "'Content-Type,Authorization'"
+        gatewayresponse.header.Access-Control-Allow-Methods: "'GET,POST,PUT,DELETE,OPTIONS'"
+
+  GatewayResponseThrottle:
+    Type: AWS::ApiGateway::GatewayResponse
+    Properties:
+      RestApiId: !Ref ServerlessRestApi
+      ResponseType: THROTTLED
+      ResponseParameters:
+        gatewayresponse.header.Access-Control-Allow-Origin: !Sub "'${AllowedOrigin}'"
+        gatewayresponse.header.Access-Control-Allow-Headers: "'Content-Type,Authorization'"
+        gatewayresponse.header.Access-Control-Allow-Methods: "'GET,POST,PUT,DELETE,OPTIONS'"
+
   # ---------- DynamoDB ----------
   PlaidTokensTable:
     Type: AWS::DynamoDB::Table
@@ -359,6 +394,8 @@ Resources:
             TableName: !Ref OrgMembersTable
         - S3CrudPolicy:
             BucketName: !Ref S3Bucket
+        - DynamoDBCrudPolicy:
+            TableName: !Ref RateLimitTable
       Events:
         Api:
           Type: Api
@@ -399,6 +436,21 @@ Resources:
           Properties:
             Path: /api/org/regenerate-code
             Method: post
+
+  OrgUpdateNameFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/orgUpdateName.handler
+      CodeUri: .
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref OrganizationsTable
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /api/org
+            Method: patch
 
   # ---------- Invite Lambda Functions ----------
   InviteCreateFunction:

@@ -35,46 +35,65 @@ export async function handler(event) {
 
     if (accountType === 'savings') {
       const idx = (state.savingsAccounts || []).findIndex(a => String(a.id) === String(accountId))
-      if (idx === -1) return err(404, 'Account not found')
-      removed = state.savingsAccounts.splice(idx, 1)[0]
-      plaidAccountId = removed.plaidAccountId
+      if (idx !== -1) {
+        removed = state.savingsAccounts.splice(idx, 1)[0]
+        plaidAccountId = removed.plaidAccountId
+      }
     } else {
       const idx = (state.creditCards || []).findIndex(c => String(c.id) === String(accountId))
-      if (idx === -1) return err(404, 'Account not found')
-      removed = state.creditCards.splice(idx, 1)[0]
-      plaidAccountId = removed.plaidAccountId
+      if (idx !== -1) {
+        removed = state.creditCards.splice(idx, 1)[0]
+        plaidAccountId = removed.plaidAccountId
+      }
     }
 
-    // Clean up accountCustomizations
-    if (state.accountCustomizations && state.accountCustomizations[accountId]) {
-      delete state.accountCustomizations[accountId]
+    // If found in data.json, persist the removal
+    if (removed) {
+      if (state.accountCustomizations && state.accountCustomizations[accountId]) {
+        delete state.accountCustomizations[accountId]
+      }
+      data.savedAt = new Date().toISOString()
+      await writeDataJson(data, user.orgId)
     }
 
-    data.savedAt = new Date().toISOString()
-    await writeDataJson(data, user.orgId)
-
-    // Optionally delete associated statements
+    // Delete associated statements (from data.json account or statement-index-only account)
     let statementsDeleted = 0
-    if (deleteStatements && plaidAccountId) {
+    if (deleteStatements) {
       try {
         const index = await readStatementIndex(user.orgId)
-        const prefix = `plaid_${plaidAccountId}_`
-        const toDelete = index.statements.filter(s => s.id.startsWith(prefix))
 
-        for (const entry of toDelete) {
-          await deleteStatement(user.orgId, entry.id)
+        // If account wasn't in data.json, look up plaidAccountId from statement index
+        if (!plaidAccountId) {
+          const matchingStmt = (index.statements || []).find(
+            s => String(s.cardId) === String(accountId)
+          )
+          if (matchingStmt) plaidAccountId = matchingStmt.plaidAccountId
         }
 
-        if (toDelete.length > 0) {
-          index.statements = index.statements.filter(s => !s.id.startsWith(prefix))
-          index.lastUpdated = new Date().toISOString()
-          await writeStatementIndex(user.orgId, index)
-          statementsDeleted = toDelete.length
+        if (plaidAccountId) {
+          const prefix = `plaid_${plaidAccountId}_`
+          const toDelete = index.statements.filter(s => s.id.startsWith(prefix))
+
+          for (const entry of toDelete) {
+            await deleteStatement(user.orgId, entry.id)
+          }
+
+          if (toDelete.length > 0) {
+            index.statements = index.statements.filter(s => !s.id.startsWith(prefix))
+            index.lastUpdated = new Date().toISOString()
+            await writeStatementIndex(user.orgId, index)
+            statementsDeleted = toDelete.length
+          }
         }
       } catch (stmtErr) {
         const log = createRequestLogger('deleteAppAccount', event)
         log.warn({ err: stmtErr }, 'failed to delete statements for removed account')
       }
+    }
+
+    // If nothing was found anywhere, return 404
+    if (!removed && statementsDeleted === 0) {
+      return err(404, 'Account not found')
     }
 
     return ok({ success: true, accountId, statementsDeleted })

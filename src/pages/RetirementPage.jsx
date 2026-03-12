@@ -1,3 +1,4 @@
+import useDocumentTitle from '../hooks/useDocumentTitle'
 import SectionCard from '../components/layout/SectionCard'
 import RetirementPanel from '../components/finances/RetirementPanel'
 import { formatCurrency } from '../utils/formatters'
@@ -5,6 +6,7 @@ import { computeRetirementProjection } from '../utils/retirementProjection'
 import { useMemo } from 'react'
 
 export default function RetirementPage({ retirement, onRetirementChange, people = [] }) {
+  useDocumentTitle('Retirement')
   const effectiveTarget = retirement.targetMode === 'income'
     ? Math.round((Number(retirement.desiredAnnualIncome) || 0) / ((Number(retirement.withdrawalRatePct) || 4) / 100))
     : Number(retirement.targetNestEgg) || 0
