@@ -400,6 +400,15 @@ export function computeBurndown({
     if (jobOfferCommuteMonthly > 0) currentEffectiveExpenses += jobOfferCommuteMonthly
   }
   const currentNetBurn = currentEffectiveExpenses + monthlyInvestments - currentIncome
+
+  // When a finite runway exists, derive effective burn from the simulation so that
+  // the displayed Net Burn / Mo is always consistent with the Runway value.
+  // currentNetBurn is a snapshot of *this* month (benefits may be active, etc.)
+  // but benefits expire / one-time items land later — the simulation captures all of that.
+  const effectiveMonthlyBurn = (runoutMonth != null && runoutMonth > 0)
+    ? (Number(savings) || 0) / runoutMonth   // positive = burning cash
+    : currentNetBurn                          // no finite runway → use snapshot
+
   const totalMonthlyIncome = activeMonthlyIncomeNow
   const totalJobIncome = currentJobIncome
 
@@ -408,6 +417,7 @@ export function computeBurndown({
     runoutDate,
     totalRunwayMonths: runoutMonth,
     currentNetBurn,
+    effectiveMonthlyBurn,
     effectiveExpenses,
     monthlyBenefits,
     monthlyInvestments,

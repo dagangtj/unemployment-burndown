@@ -122,6 +122,7 @@ export default function BurndownPage({
               runoutDate={current.runoutDate}
               totalRunwayMonths={current.totalRunwayMonths}
               currentNetBurn={current.currentNetBurn}
+              effectiveMonthlyBurn={current.effectiveMonthlyBurn}
               savings={totalSavings}
             />
           </div>

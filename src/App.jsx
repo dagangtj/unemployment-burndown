@@ -350,6 +350,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
                 monthlyBenefits={fd.current.monthlyBenefits}
                 monthlyInvestments={fd.current.monthlyInvestments}
                 currentNetBurn={fd.current.currentNetBurn}
+                effectiveMonthlyBurn={fd.current.effectiveMonthlyBurn}
                 totalRunwayMonths={fd.current.totalRunwayMonths}
                 benefitEnd={fd.current.benefitEnd}
                 savingsAccounts={fd.savingsAccounts}
@@ -493,7 +494,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               effectiveExpenses={fd.current.effectiveExpenses}
               monthlyBenefits={fd.current.monthlyBenefits}
               monthlyInvestments={fd.current.monthlyInvestments}
-              currentNetBurn={fd.current.currentNetBurn}
+              currentNetBurn={fd.current.effectiveMonthlyBurn ?? fd.current.currentNetBurn}
             />
           </ErrorBoundary>
           </ProtectedRoute>
@@ -560,7 +561,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               jobScenarioResults={fd.jobScenarioResults}
               totalSavings={fd.totalSavings}
               effectiveExpenses={fd.current.effectiveExpenses}
-              currentNetBurn={fd.current.currentNetBurn}
+              currentNetBurn={fd.current.effectiveMonthlyBurn ?? fd.current.currentNetBurn}
               monthlyBenefits={fd.current.monthlyBenefits}
             />
           </ErrorBoundary>
@@ -577,7 +578,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               allTransactions={fd.effectiveTransactions}
               transactionOverrides={fd.transactionOverrides}
               totalSavings={fd.totalSavings}
-              currentNetBurn={fd.current.currentNetBurn}
+              currentNetBurn={fd.current.effectiveMonthlyBurn ?? fd.current.currentNetBurn}
               totalRunwayMonths={fd.current.totalRunwayMonths}
             />
           </ErrorBoundary>
