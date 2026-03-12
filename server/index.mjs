@@ -162,7 +162,7 @@ function superAdminMiddleware(req, res, next) {
 }
 
 function generateOrgId() { return `org_${crypto.randomBytes(8).toString('hex')}` }
-function generateJoinCode() { return crypto.randomBytes(4).toString('hex').toUpperCase() }
+function generateJoinCode() { return crypto.randomBytes(16).toString('hex').toUpperCase() }
 
 // ── S3 / local-file helpers (org-scoped) ──
 
@@ -776,6 +776,22 @@ app.get('/api/org', orgMiddleware, (req, res) => {
   if (req.user.orgRole === 'owner') response.joinCode = org.joinCode
 
   res.json(response)
+})
+
+// PATCH /api/org  (rename org — owner only)
+app.patch('/api/org', orgMiddleware, (req, res) => {
+  if (req.user.orgRole !== 'owner') {
+    return res.status(403).json({ error: 'Only the organization owner can rename the household' })
+  }
+  const org = orgs.get(req.user.orgId)
+  if (!org) return res.status(404).json({ error: 'Organization not found' })
+
+  const name = (req.body.name || '').trim()
+  if (!name) return res.status(400).json({ error: 'Organization name is required' })
+  if (name.length > 100) return res.status(400).json({ error: 'Organization name must be 100 characters or fewer' })
+
+  org.name = name
+  res.json({ name })
 })
 
 // DELETE /api/org/members/:userId

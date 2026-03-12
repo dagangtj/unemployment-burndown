@@ -2,7 +2,7 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import { formatDate, formatMonths, formatCurrency } from '../utils/formatters'
 import { NOTIFICATION_DEBOUNCE_MS } from '../constants/financial'
 
-function evaluate(burndown, preferences, initialBalance, budgetVariance) {
+function evaluate(burndown, preferences, initialBalance, budgetVariance, emergencyFundInfo) {
   if (!preferences.enabled) return []
   if (preferences.mutedUntil && new Date(preferences.mutedUntil) > new Date()) return []
 
@@ -87,10 +87,34 @@ function evaluate(burndown, preferences, initialBalance, budgetVariance) {
     }
   }
 
+  // Emergency fund depletion alerts
+  if (emergencyFundInfo && emergencyFundInfo.total > 0 && emergencyFundInfo.monthsCovered !== null) {
+    const { monthsCovered, total } = emergencyFundInfo
+    const criticalThreshold = thresholds.emergencyFundMonthsCritical ?? 1
+    const warningThreshold = thresholds.emergencyFundMonthsWarning ?? 3
+    if (monthsCovered < criticalThreshold) {
+      notifications.push({
+        id: 'notif_ef_critical',
+        type: 'emergency_fund_critical',
+        severity: 'critical',
+        title: 'Emergency Fund Critical',
+        message: `Emergency fund (${formatCurrency(total)}) covers less than ${criticalThreshold} month of essential expenses.`,
+      })
+    } else if (monthsCovered < warningThreshold) {
+      notifications.push({
+        id: 'notif_ef_warning',
+        type: 'emergency_fund_warning',
+        severity: 'warning',
+        title: 'Emergency Fund Low',
+        message: `Emergency fund (${formatCurrency(total)}) covers only ${monthsCovered.toFixed(1)} months — below recommended ${warningThreshold} months.`,
+      })
+    }
+  }
+
   return notifications
 }
 
-export function useNotifications(burndown, preferences, initialBalance, { addToast, onPreferencesChange, budgetVariance } = {}) {
+export function useNotifications(burndown, preferences, initialBalance, { addToast, onPreferencesChange, budgetVariance, emergencyFundInfo } = {}) {
   const dismissedIds = preferences?.dismissedIds || []
   const prevStateRef = useRef(null)
   const debounceRef = useRef(null)
@@ -117,7 +141,7 @@ export function useNotifications(burndown, preferences, initialBalance, { addToa
 
     clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(() => {
-      const raw = evaluate(burndown, preferences, initialBalance, budgetVariance)
+      const raw = evaluate(burndown, preferences, initialBalance, budgetVariance, emergencyFundInfo)
       const active = raw.map(n => ({
         ...n,
         dismissed: dismissedIds.includes(n.id),
@@ -137,7 +161,7 @@ export function useNotifications(burndown, preferences, initialBalance, { addToa
     }, NOTIFICATION_DEBOUNCE_MS)
 
     return () => clearTimeout(debounceRef.current)
-  }, [burndown, preferences, initialBalance, dismissedIds, addToast, budgetVariance])
+  }, [burndown, preferences, initialBalance, dismissedIds, addToast, budgetVariance, emergencyFundInfo])
 
   const visible = notifications.filter(n => !n.dismissed)
   const unreadCount = visible.length

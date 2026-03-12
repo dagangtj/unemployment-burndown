@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 import { useAuth } from '../hooks/useAuth'
 
 import { API_BASE } from '../utils/apiClient'
@@ -1903,6 +1904,7 @@ function TechStackWikiPanel() {
 // ---------------------------------------------------------------------------
 
 export default function SuperAdminToolsPage() {
+  useDocumentTitle('Admin Tools')
   const { user, getToken, impersonate } = useAuth()
   const navigate = useNavigate()
   const [activeSection, setActiveSection] = useState('index')

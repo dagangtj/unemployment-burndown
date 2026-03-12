@@ -146,10 +146,10 @@ export default function OrgSetup({ onCreateOrg, onJoinOrg, onLogout, error }) {
                 type="text"
                 value={joinCode}
                 onChange={e => setJoinCode(e.target.value.toUpperCase())}
-                placeholder="e.g. A1B2C3D4"
+                placeholder="e.g. A1B2C3D4E5F6..."
                 required
                 autoFocus
-                className="w-full rounded-lg border px-3 py-2.5 text-sm font-mono tracking-widest text-center outline-none transition-colors focus:ring-1"
+                className="w-full rounded-lg border px-3 py-2.5 text-xs font-mono tracking-wider text-center outline-none transition-colors focus:ring-1"
                 style={{
                   background: 'var(--bg-input)',
                   borderColor: 'var(--border-default)',
