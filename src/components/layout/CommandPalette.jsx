@@ -12,12 +12,12 @@ import './CommandPalette.css'
 const PAGE_ITEMS = [
   { id: 'nav-burndown',      label: 'Burndown',       path: '/',              icon: Home,       keywords: 'home dashboard burndown runway overview' },
   { id: 'nav-jobs',          label: 'Job Scenarios',   path: '/job-scenarios', icon: Briefcase,  keywords: 'jobs offers salary compare' },
-  { id: 'nav-transactions',  label: 'Transactions',    path: '/credit-cards',  icon: CreditCard, keywords: 'credit cards transactions bank statements' },
+  { id: 'nav-transactions',  label: 'Spend',           path: '/credit-cards',  icon: CreditCard, keywords: 'credit cards transactions bank statements spend' },
   { id: 'nav-retirement',    label: 'Retirement',      path: '/retirement',    icon: PiggyBank,  keywords: 'retirement 401k savings plan' },
   { id: 'nav-goals',         label: 'Goals',           path: '/goals',         icon: Target,     keywords: 'goals targets savings milestones' },
   { id: 'nav-analysis',      label: 'Analysis',        path: '/analysis',      icon: BarChart3,      keywords: 'analysis net worth assets liabilities balance sheet charts' },
   { id: 'nav-budget',        label: 'Budget',          path: '/budget',        icon: ClipboardList,  keywords: 'budget spending categories' },
-  { id: 'nav-dashboard',     label: 'Dashboard',       path: '/dashboard',     icon: LayoutDashboard, keywords: 'dashboard pin widgets custom' },
+  { id: 'nav-dashboard',     label: 'For You',         path: '/dashboard',     icon: LayoutDashboard, keywords: 'dashboard pin widgets custom for you' },
   { id: 'nav-settings',      label: 'Settings',        path: '/settings',      icon: Settings,   keywords: 'settings profile account preferences' },
 ]
 

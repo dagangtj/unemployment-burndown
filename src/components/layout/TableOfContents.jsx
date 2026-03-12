@@ -16,7 +16,7 @@ const ALL_SECTIONS = [
   { id: 'sec-onetimepurchases', label: 'Purchases',  sectionKey: 'onetimePurchases' },
   { id: 'sec-onetimeincome',  label: 'Injections',   sectionKey: 'onetimeIncome' },
   { id: 'sec-monthlyincome', label: 'Mo. Income',   sectionKey: 'monthlyIncome' },
-  { id: 'sec-transactions',  label: 'Transactions',  sectionKey: 'transactions' },
+  { id: 'sec-transactions',  label: 'Spend',         sectionKey: 'transactions' },
   { id: 'sec-assets',        label: 'Assets',        sectionKey: 'assets' },
   { id: 'sec-properties',    label: 'Properties',    sectionKey: 'properties' },
   { id: 'sec-homeimprovements', label: 'Home Improv.', sectionKey: 'homeImprovements' },

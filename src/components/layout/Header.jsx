@@ -4,10 +4,10 @@ import { Home, Briefcase, CreditCard, PiggyBank, Target, BarChart3, ClipboardLis
 import goragLogo from '../../assets/gorag-logo.svg'
 
 const TABS = [
-  { path: '/dashboard',     label: 'Dashboard',     shortLabel: 'Dash',      icon: LayoutDashboard },
+  { path: '/dashboard',     label: 'For You',       shortLabel: 'You',       icon: LayoutDashboard },
   { path: '/',              label: 'Burndown',      shortLabel: 'Home',      icon: Home },
   { path: '/job-scenarios', label: 'Job Scenarios', shortLabel: 'Jobs',      icon: Briefcase },
-  { path: '/credit-cards',  label: 'Transactions',  shortLabel: 'Cards',     icon: CreditCard },
+  { path: '/credit-cards',  label: 'Spend',         shortLabel: 'Spend',     icon: CreditCard },
   { path: '/retirement',    label: 'Retirement',    shortLabel: 'Retire',    icon: PiggyBank },
   { path: '/goals',         label: 'Goals',         shortLabel: 'Goals',     icon: Target },
   { path: '/analysis',      label: 'Analysis',      shortLabel: 'Stats',     icon: BarChart3 },
