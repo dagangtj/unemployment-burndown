@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 import SectionCard from '../components/layout/SectionCard'
 import RunwayBanner from '../components/dashboard/RunwayBanner'
 import ChartTabsSection from '../components/chart/ChartTabsSection'
@@ -101,6 +102,7 @@ export default function BurndownPage({
   onLinkTransaction,
   onUnlinkTransaction,
 }) {
+  useDocumentTitle('Burndown')
   const [lookupState, setLookupState] = useState(null)
   const chartRef = useRef(null) // { overviewKey, overviewItem }
 

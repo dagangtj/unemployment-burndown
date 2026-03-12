@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 import { User, Mail, Building2, Shield, Key, Bell, BellOff, Trash2, AlertTriangle, Sun, Moon, Monitor, EyeOff, Briefcase, Palette, Camera, MapPin, Download, Table, FileText, Package, Database, CreditCard, TrendingUp, DollarSign } from 'lucide-react'
 import {
   exportBurndownCSV,
@@ -47,6 +48,7 @@ const NAV_ITEMS = [
 ]
 
 export default function UserProfilePage({ user: userProp, updateProfile, jobs = [], onJobsChange, people = [], allTransactions = [], transactionOverrides = {}, properties = [], onPropertiesChange, exportData }) {
+  useDocumentTitle('Settings')
   const { user: authUser, logout, deleteAccount, forgotPassword } = useAuth()
   const user = userProp || authUser
   const [activeSection, setActiveSection] = useState('profile')
