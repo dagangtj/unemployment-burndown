@@ -39,6 +39,7 @@ import AcceptInvite from './components/auth/AcceptInvite'
 const SuperAdminPage = lazy(() => import('./pages/SuperAdminPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 import ImpersonationBanner from './components/admin/ImpersonationBanner'
+import OfflineBanner from './components/connectivity/OfflineBanner'
 import ProfileMenu from './components/profile/ProfileMenu'
 import { NotificationsProvider } from './context/NotificationsContext'
 import { ToastProvider } from './context/ToastContext'

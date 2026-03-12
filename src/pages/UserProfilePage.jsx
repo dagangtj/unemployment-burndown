@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
-import { User, Users, Mail, Building2, Shield, Key, Bell, BellOff, Trash2, AlertTriangle, Sun, Moon, Monitor, EyeOff, Briefcase, Palette, Camera, MapPin, Download, Table, FileText, Package, Database, CreditCard, TrendingUp, DollarSign } from 'lucide-react'
+import useDocumentTitle from '../hooks/useDocumentTitle'
+import { User, Users, Mail, Building2, Shield, Key, Bell, BellOff, Trash2, AlertTriangle, Sun, Moon, Monitor, EyeOff, Briefcase, Palette, Camera, MapPin, Download, Table, FileText, Package, Database, CreditCard, TrendingUp, DollarSign, Lock } from 'lucide-react'
 import {
   exportBurndownCSV,
   exportExpensesCSV,
@@ -42,7 +43,7 @@ const NAV_GROUPS = [
     label: 'ACCOUNT',
     items: [
       { id: 'profile', label: 'Profile', icon: User },
-      { id: 'account', label: 'Security', icon: Key },
+      { id: 'account', label: 'Security', icon: Shield },
       { id: 'appearance', label: 'Appearance', icon: Palette },
       { id: 'notifications', label: 'Notifications', icon: Bell },
     ],
