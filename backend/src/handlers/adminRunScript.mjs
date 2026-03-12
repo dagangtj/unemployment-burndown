@@ -24,7 +24,7 @@ const AVAILABLE_SCRIPTS = {
  */
 export async function handler(event) {
   try {
-    const { user, error: authErr } = requireSuperAdmin(event)
+    const { user, error: authErr } = await requireSuperAdmin(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const body = JSON.parse(event.body || '{}')

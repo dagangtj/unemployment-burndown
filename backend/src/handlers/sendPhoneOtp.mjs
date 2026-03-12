@@ -17,7 +17,7 @@ const E164_REGEX = /^\+[1-9]\d{6,14}$/
  */
 export async function handler(event) {
   try {
-    const { user: tokenUser, error: authErr } = requireAuth(event)
+    const { user: tokenUser, error: authErr } = await requireAuth(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     // Rate limit: 5 OTP sends per minute per IP

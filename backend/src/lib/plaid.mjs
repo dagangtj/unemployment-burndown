@@ -1,5 +1,6 @@
 import { Configuration, PlaidApi, PlaidEnvironments } from 'plaid'
 import { checkBudget, incrementCallCount, PlaidBudgetExceededError } from './plaidBudget.mjs'
+import { getSecret } from './secrets.mjs'
 
 const PLAID_ENV_MAP = {
   sandbox:     PlaidEnvironments.sandbox,
@@ -19,15 +20,20 @@ let _client = null
  *
  * This ensures no handler can accidentally run up the bill, even in loops.
  */
-export function getPlaidClient() {
+export async function getPlaidClient() {
   if (_client) return _client
+
+  const [clientId, secret] = await Promise.all([
+    getSecret('PLAID_CLIENT_ID'),
+    getSecret('PLAID_SECRET'),
+  ])
 
   const config = new Configuration({
     basePath: PLAID_ENV_MAP[process.env.PLAID_ENV] || PlaidEnvironments.sandbox,
     baseOptions: {
       headers: {
-        'PLAID-CLIENT-ID': process.env.PLAID_CLIENT_ID,
-        'PLAID-SECRET':    process.env.PLAID_SECRET,
+        'PLAID-CLIENT-ID': clientId,
+        'PLAID-SECRET':    secret,
       },
     },
   })

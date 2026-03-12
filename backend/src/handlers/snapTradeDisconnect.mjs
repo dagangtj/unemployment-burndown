@@ -14,7 +14,7 @@ import { createRequestLogger } from '../lib/logger.mjs'
  */
 export async function handler(event) {
   try {
-    const { user, error: authErr } = requireOrg(event)
+    const { user, error: authErr } = await requireOrg(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const body = JSON.parse(event.body || '{}')
@@ -27,7 +27,7 @@ export async function handler(event) {
     // Revoke with SnapTrade API
     if (stUser) {
       try {
-        const client = getSnapTradeClient()
+        const client = await getSnapTradeClient()
         await client.connections.removeBrokerageAuthorization({
           authorizationId: connectionId,
           userId: stUser.snapTradeUserId,

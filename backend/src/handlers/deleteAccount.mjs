@@ -24,7 +24,7 @@ export async function handler(event) {
   const log = createRequestLogger('deleteAccount', event)
 
   try {
-    const { user, error: authErr } = requireAuth(event)
+    const { user, error: authErr } = await requireAuth(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const userId = user.sub

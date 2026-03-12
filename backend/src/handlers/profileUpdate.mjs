@@ -14,7 +14,7 @@ const ALLOWED_COLORS = ['blue', 'purple', 'emerald', 'amber', 'rose', 'cyan']
  */
 export async function handler(event) {
   try {
-    const { user: tokenUser, error: authErr } = requireAuth(event)
+    const { user: tokenUser, error: authErr } = await requireAuth(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const body = JSON.parse(event.body || '{}')

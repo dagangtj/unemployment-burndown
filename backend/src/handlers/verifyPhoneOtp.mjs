@@ -22,7 +22,7 @@ const MAX_ATTEMPTS = 5
  */
 export async function handler(event) {
   try {
-    const { user: tokenUser, error: authErr } = requireAuth(event)
+    const { user: tokenUser, error: authErr } = await requireAuth(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     // Rate limit: 10 verify attempts per minute per IP
@@ -110,7 +110,7 @@ export async function handler(event) {
 
     // Issue new JWT with updated info
     const isSuperAdmin = isEnvSuperAdmin(user.email)
-    const token = signToken(user.userId, {
+    const token = await signToken(user.userId, {
       mfaVerified: true,
       orgId,
       orgRole,

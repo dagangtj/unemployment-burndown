@@ -1,5 +1,6 @@
 import sgMail from '@sendgrid/mail'
 import logger from './logger.mjs'
+import { getSecret } from './secrets.mjs'
 
 /** Escape HTML special characters to prevent XSS in email templates. */
 export function escapeHtml(str) {
@@ -12,18 +13,32 @@ export function escapeHtml(str) {
     .replace(/'/g, '&#39;')
 }
 
-const SENDGRID_API_KEY = process.env.SENDGRID_API_KEY
 const FROM_EMAIL = process.env.SENDGRID_FROM_EMAIL || 'noreply@example.com'
 const APP_URL = process.env.APP_URL || 'http://localhost:5173'
 
-if (SENDGRID_API_KEY) {
-  sgMail.setApiKey(SENDGRID_API_KEY)
+let _sgInitialized = false
+
+/**
+ * Lazily initializes SendGrid with the API key from Secrets Manager.
+ * Returns the API key (or empty string if not configured).
+ */
+async function ensureSendGrid() {
+  if (_sgInitialized) return _sgInitialized
+  const apiKey = await getSecret('SENDGRID_API_KEY')
+  if (apiKey) {
+    sgMail.setApiKey(apiKey)
+    _sgInitialized = apiKey
+  } else {
+    _sgInitialized = ''
+  }
+  return _sgInitialized
 }
 
 export async function sendPasswordResetEmail(toEmail, resetToken) {
   const resetUrl = `${APP_URL}/reset-password?token=${resetToken}`
+  const apiKey = await ensureSendGrid()
 
-  if (!SENDGRID_API_KEY) {
+  if (!apiKey) {
     logger.info(
       { email: toEmail, resetUrl },
       'DEV MODE: Password reset link (not sent via email)',
@@ -51,7 +66,9 @@ export async function sendPasswordResetEmail(toEmail, resetToken) {
 }
 
 export async function sendInviteEmail(toEmail, inviterEmail, orgName, inviteUrl) {
-  if (!SENDGRID_API_KEY) {
+  const apiKey = await ensureSendGrid()
+
+  if (!apiKey) {
     logger.info(
       { email: toEmail, inviterEmail, orgName, inviteUrl },
       'DEV MODE: Household invite link (not sent via email)',

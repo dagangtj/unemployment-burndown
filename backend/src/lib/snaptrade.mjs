@@ -1,13 +1,18 @@
 import Snaptrade from 'snaptrade-typescript-sdk'
 import { checkBudget, incrementCallCount, SnapTradeBudgetExceededError } from './snaptradeBudget.mjs'
+import { getSecret } from './secrets.mjs'
 
 let _client = null
 
 /**
- * Returns true if the SnapTrade environment variables are configured.
+ * Returns true if the SnapTrade secrets are configured.
  */
-export function isSnapTradeConfigured() {
-  return !!(process.env.SNAPTRADE_CLIENT_ID && process.env.SNAPTRADE_API_SECRET)
+export async function isSnapTradeConfigured() {
+  const [clientId, apiSecret] = await Promise.all([
+    getSecret('SNAPTRADE_CLIENT_ID'),
+    getSecret('SNAPTRADE_API_SECRET'),
+  ])
+  return !!(clientId && apiSecret)
 }
 
 /**
@@ -19,12 +24,17 @@ export function isSnapTradeConfigured() {
  *   2. Increments the counter AFTER a successful call
  *   3. Throws SnapTradeBudgetExceededError if the budget is exhausted
  */
-export function getSnapTradeClient() {
+export async function getSnapTradeClient() {
   if (_client) return _client
 
+  const [apiSecret, clientId] = await Promise.all([
+    getSecret('SNAPTRADE_API_SECRET'),
+    getSecret('SNAPTRADE_CLIENT_ID'),
+  ])
+
   const rawClient = new Snaptrade({
-    consumerKey: process.env.SNAPTRADE_API_SECRET,
-    clientId: process.env.SNAPTRADE_CLIENT_ID,
+    consumerKey: apiSecret,
+    clientId: clientId,
   })
 
   _client = createGuardedClient(rawClient)

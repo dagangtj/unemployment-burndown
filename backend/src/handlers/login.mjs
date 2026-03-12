@@ -79,7 +79,7 @@ export async function handler(event) {
 
     // If MFA is enabled, return a temporary token that requires MFA verification
     if (user.mfaEnabled) {
-      const tempToken = signToken(user.userId, { mfaVerified: false, ...orgOpts })
+      const tempToken = await signToken(user.userId, { mfaVerified: false, ...orgOpts })
       audit.info({ userId: user.userId, result: 'mfa_required' }, 'login requires MFA verification')
       return ok({
         mfaRequired: true,
@@ -88,7 +88,7 @@ export async function handler(event) {
     }
 
     // No MFA � return full access token
-    const token = signToken(user.userId, { mfaVerified: true, ...orgOpts })
+    const token = await signToken(user.userId, { mfaVerified: true, ...orgOpts })
     audit.info({ userId: user.userId, result: 'success', mfaEnabled: false }, 'user logged in')
     return ok({
       token,

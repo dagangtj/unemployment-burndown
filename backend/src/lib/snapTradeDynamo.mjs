@@ -13,15 +13,15 @@ function getDocClient() {
   return _docClient
 }
 
-function encryptSecret(secret) {
-  if (!secret || !isEncryptionConfigured()) return secret
+async function encryptSecret(secret) {
+  if (!secret || !(await isEncryptionConfigured())) return secret
   return encrypt(secret)
 }
 
-function decryptSecret(secret) {
-  if (!secret || !isEncryptionConfigured()) return secret
+async function decryptSecret(secret) {
+  if (!secret || !(await isEncryptionConfigured())) return secret
   try {
-    return decrypt(secret)
+    return await decrypt(secret)
   } catch {
     return secret
   }
@@ -36,7 +36,7 @@ export async function putSnapTradeUser({ userId, snapTradeUserId, userSecret }) 
       userId,
       itemId: 'st_user',
       snapTradeUserId,
-      userSecret: encryptSecret(userSecret),
+      userSecret: await encryptSecret(userSecret),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     },
@@ -49,7 +49,7 @@ export async function getSnapTradeUser(userId) {
     Key: { userId, itemId: 'st_user' },
   }))
   if (!res.Item) return null
-  return { ...res.Item, userSecret: decryptSecret(res.Item.userSecret) }
+  return { ...res.Item, userSecret: await decryptSecret(res.Item.userSecret) }
 }
 
 export async function deleteSnapTradeUser(userId) {

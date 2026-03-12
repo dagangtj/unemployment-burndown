@@ -19,7 +19,7 @@ import { createRequestLogger } from '../lib/logger.mjs'
  */
 export async function handler(event) {
   try {
-    const { user, error: authErr } = requireOrg(event)
+    const { user, error: authErr } = await requireOrg(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const userId = user.sub
@@ -37,7 +37,7 @@ export async function handler(event) {
     const log = createRequestLogger('accounts', event)
     log.info({ force }, 'accounts cache miss — fetching live from Plaid')
 
-    const client = getPlaidClient()
+    const client = await getPlaidClient()
     const items  = await getPlaidItemsByUser(userId)
 
     if (items.length === 0) {

@@ -25,7 +25,7 @@ function doc() {
  */
 export async function handler(event) {
   try {
-    const { user, error: authErr } = requireAuth(event)
+    const { user, error: authErr } = await requireAuth(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const body = JSON.parse(event.body || '{}')

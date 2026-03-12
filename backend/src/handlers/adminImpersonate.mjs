@@ -10,7 +10,7 @@ import { createRequestLogger, createAuditLogger } from '../lib/logger.mjs'
  */
 export async function handler(event) {
   try {
-    const { user: adminUser, error: authErr } = requireSuperAdmin(event)
+    const { user: adminUser, error: authErr } = await requireSuperAdmin(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const body = JSON.parse(event.body || '{}')
@@ -26,7 +26,7 @@ export async function handler(event) {
       'superadmin started impersonation session',
     )
 
-    const impersonationToken = signToken(targetUser.userId, {
+    const impersonationToken = await signToken(targetUser.userId, {
       mfaVerified: false,
       orgId: targetUser.orgId || null,
       orgRole: targetUser.orgRole || null,

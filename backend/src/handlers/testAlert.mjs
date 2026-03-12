@@ -12,7 +12,7 @@ import { createRequestLogger } from '../lib/logger.mjs'
  */
 export async function handler(event) {
   try {
-    const { error: authErr } = requireAuth(event)
+    const { error: authErr } = await requireAuth(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const { ntfyTopic, ntfyToken } = JSON.parse(event.body || '{}')

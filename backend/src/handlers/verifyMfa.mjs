@@ -15,7 +15,7 @@ import { checkRateLimit, getClientIp } from '../lib/rateLimit.mjs'
 export async function handler(event) {
   try {
     // tempToken is a JWT with mfaVerified=false
-    const { user: tokenUser, error: authErr } = requireAuth(event)
+    const { user: tokenUser, error: authErr } = await requireAuth(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     // Rate limit: 10 MFA verify attempts per minute per IP
@@ -46,7 +46,7 @@ export async function handler(event) {
 
     // Issue a full-access token with org info
     const isSuperAdmin = isEnvSuperAdmin(user.email)
-    const token = signToken(user.userId, {
+    const token = await signToken(user.userId, {
       mfaVerified: true,
       orgId: user.orgId || null,
       orgRole: user.orgRole || null,

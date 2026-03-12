@@ -96,7 +96,7 @@ function formatIssueBody(description, screenshotMd, metadata) {
 export async function handler(event) {
   const log = createRequestLogger('feedback', event)
   try {
-    const { error: authErr } = requireAuth(event)
+    const { error: authErr } = await requireAuth(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     if (!GITHUB_TOKEN) {

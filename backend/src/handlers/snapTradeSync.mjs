@@ -18,7 +18,7 @@ export async function handler(event) {
   const log = createRequestLogger('snapTradeSync', event)
 
   try {
-    const { user, error: authErr } = requireOrg(event)
+    const { user, error: authErr } = await requireOrg(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const body = JSON.parse(event.body || '{}')
@@ -63,7 +63,7 @@ export async function handler(event) {
     if (!state.investments) state.investments = []
     if (!data.snapTradeMeta) data.snapTradeMeta = {}
 
-    const client = getSnapTradeClient()
+    const client = await getSnapTradeClient()
 
     // Fetch all accounts for this user
     const accountsRes = await client.accountInformation.listUserAccounts({

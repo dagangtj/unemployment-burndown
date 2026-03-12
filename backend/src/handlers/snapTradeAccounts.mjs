@@ -11,7 +11,7 @@ import { createRequestLogger } from '../lib/logger.mjs'
  */
 export async function handler(event) {
   try {
-    const { user, error: authErr } = requireOrg(event)
+    const { user, error: authErr } = await requireOrg(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const orgId = user.orgId
@@ -21,7 +21,7 @@ export async function handler(event) {
     const connections = await getSnapTradeConnectionsByUser(orgId)
     if (connections.length === 0) return ok({ connections: [] })
 
-    const client = getSnapTradeClient()
+    const client = await getSnapTradeClient()
 
     // Fetch all accounts for this SnapTrade user
     let allAccounts = []

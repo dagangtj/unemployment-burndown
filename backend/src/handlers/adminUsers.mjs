@@ -9,7 +9,7 @@ import { createRequestLogger, createAuditLogger } from '../lib/logger.mjs'
  */
 export async function handler(event) {
   try {
-    const { user, error: authErr } = requireSuperAdmin(event)
+    const { user, error: authErr } = await requireSuperAdmin(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const audit = createAuditLogger('admin:listUsers', event)

@@ -5,6 +5,8 @@ vi.mock('@sendgrid/mail', () => ({
   default: { setApiKey: vi.fn(), send: vi.fn().mockResolvedValue([]) },
 }))
 
+// Ensure env-var fallback mode for secrets (no Secrets Manager in tests)
+delete process.env.SECRETS_ARN
 // Set env vars before import
 process.env.SENDGRID_API_KEY = 'test-key'
 process.env.APP_URL = 'https://app.example.com'

@@ -5,7 +5,7 @@ import { createRequestLogger, createAuditLogger } from '../lib/logger.mjs'
 
 export async function handler(event) {
   try {
-    const { user, error: authErr } = requireOrg(event)
+    const { user, error: authErr } = await requireOrg(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const body = JSON.parse(event.body || '{}')

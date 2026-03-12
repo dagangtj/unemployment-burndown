@@ -10,7 +10,7 @@ import { createRequestLogger, createAuditLogger } from '../lib/logger.mjs'
  */
 export async function getHandler(event) {
   try {
-    const { error: authErr } = requireSuperAdmin(event)
+    const { error: authErr } = await requireSuperAdmin(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const limits = await getLimits()
@@ -30,7 +30,7 @@ export async function getHandler(event) {
  */
 export async function putHandler(event) {
   try {
-    const { user, error: authErr } = requireSuperAdmin(event)
+    const { user, error: authErr } = await requireSuperAdmin(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const body = JSON.parse(event.body || '{}')

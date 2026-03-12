@@ -28,14 +28,14 @@ import { migrateStatements } from '../lib/plaidStatementMigrator.mjs'
  */
 export async function handler(event) {
   try {
-    const { user, error: authErr } = requireOrg(event)
+    const { user, error: authErr } = await requireOrg(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const body = JSON.parse(event.body || '{}')
     const { itemId } = body
     const userId = user.sub
 
-    const client = getPlaidClient()
+    const client = await getPlaidClient()
 
     // Determine which items to sync
     let items

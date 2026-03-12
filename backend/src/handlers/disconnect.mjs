@@ -15,7 +15,7 @@ import { createRequestLogger } from '../lib/logger.mjs'
  */
 export async function handler(event) {
   try {
-    const { user, error: authErr} = requireOrg(event)
+    const { user, error: authErr} = await requireOrg(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const body = JSON.parse(event.body || '{}')
@@ -33,7 +33,7 @@ export async function handler(event) {
 
     // Revoke the access token with Plaid
     try {
-      const client = getPlaidClient()
+      const client = await getPlaidClient()
       await client.itemRemove({ access_token: item.accessToken })
     } catch (plaidErr) {
       // If Plaid call fails (e.g. token already invalid), still delete locally

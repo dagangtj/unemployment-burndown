@@ -16,7 +16,7 @@ const APP_NAME = 'BurndownTracker'
  */
 export async function setupHandler(event) {
   try {
-    const { user: tokenUser, error: authErr } = requireAuth(event)
+    const { user: tokenUser, error: authErr } = await requireAuth(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const user = await getUser(tokenUser.sub)
@@ -54,7 +54,7 @@ export async function setupHandler(event) {
  */
 export async function enableHandler(event) {
   try {
-    const { user: tokenUser, error: authErr } = requireAuth(event)
+    const { user: tokenUser, error: authErr } = await requireAuth(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const body = JSON.parse(event.body || '{}')

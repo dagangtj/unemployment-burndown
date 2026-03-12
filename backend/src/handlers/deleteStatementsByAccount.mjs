@@ -10,7 +10,7 @@ import { createRequestLogger } from '../lib/logger.mjs'
 export async function handler(event) {
   const log = createRequestLogger('deleteStatementsByAccount', event)
   try {
-    const { user, error: authErr } = requireOrg(event)
+    const { user, error: authErr } = await requireOrg(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const cardId = Number(event.pathParameters?.cardId)

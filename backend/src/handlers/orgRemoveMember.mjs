@@ -13,7 +13,7 @@ import { createRequestLogger, createAuditLogger } from '../lib/logger.mjs'
  */
 export async function handler(event) {
   try {
-    const { user: tokenUser, error: authErr } = requireOrg(event)
+    const { user: tokenUser, error: authErr } = await requireOrg(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     if (tokenUser.orgRole !== 'owner') {

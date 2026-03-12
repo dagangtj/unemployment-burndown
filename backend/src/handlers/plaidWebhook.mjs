@@ -156,7 +156,7 @@ async function getVerificationKey(kid, log) {
   }
 
   try {
-    const client = getPlaidClient()
+    const client = await getPlaidClient()
     const res = await client.webhookVerificationKeyGet({ key_id: kid })
     const jwk = res.data.key
 
@@ -208,7 +208,7 @@ async function handleTransactionWebhook(itemId, webhookCode, log) {
   log.info({ userId, orgId: membership.orgId, itemId, webhookCode }, 'triggering auto-sync from webhook')
 
   // Create an internal JWT to authenticate the sync call
-  const token = signToken(userId, {
+  const token = await signToken(userId, {
     orgId: membership.orgId,
     orgRole: membership.role,
   })

@@ -16,7 +16,7 @@ import { createRequestLogger } from '../lib/logger.mjs'
  */
 export async function handler(event) {
   try {
-    const { user, error: authErr } = requireOrg(event)
+    const { user, error: authErr } = await requireOrg(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const body = JSON.parse(event.body || '{}')
@@ -27,7 +27,7 @@ export async function handler(event) {
       return err(400, 'public_token is required')
     }
 
-    const client = getPlaidClient()
+    const client = await getPlaidClient()
 
     // Exchange public_token for permanent access_token
     const exchangeRes = await client.itemPublicTokenExchange({ public_token })

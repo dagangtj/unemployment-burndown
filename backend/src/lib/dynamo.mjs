@@ -13,19 +13,19 @@ function getDocClient() {
   return _docClient
 }
 
-function encryptToken(token) {
-  if (!token || !isEncryptionConfigured()) return token
+async function encryptToken(token) {
+  if (!token || !(await isEncryptionConfigured())) return token
   return encrypt(token)
 }
 
 const ACCESS_TOKEN_RE = /^access-(sandbox|development|production)-[a-f0-9-]+$/
 
-function decryptToken(token) {
-  if (!token || !isEncryptionConfigured()) return token
+async function decryptToken(token) {
+  if (!token || !(await isEncryptionConfigured())) return token
   // Already a valid plaintext token (pre-encryption migration)
   if (ACCESS_TOKEN_RE.test(token)) return token
   try {
-    return decrypt(token)
+    return await decrypt(token)
   } catch {
     // Decryption failed — token may be double-encrypted or the key changed.
     // Return as-is so the caller can surface a clear error rather than crash.
@@ -34,9 +34,9 @@ function decryptToken(token) {
   }
 }
 
-function decryptItem(item) {
+async function decryptItem(item) {
   if (!item) return item
-  return { ...item, accessToken: decryptToken(item.accessToken) }
+  return { ...item, accessToken: await decryptToken(item.accessToken) }
 }
 
 /**
@@ -48,7 +48,7 @@ export async function putPlaidItem({ userId, itemId, accessToken, institutionId,
     Item: {
       userId,
       itemId,
-      accessToken: encryptToken(accessToken),
+      accessToken: await encryptToken(accessToken),
       institutionId:   institutionId || null,
       institutionName: institutionName || null,
       cursor:          cursor || null,
@@ -67,7 +67,7 @@ export async function getPlaidItem(userId, itemId) {
     TableName: TABLE,
     Key: { userId, itemId },
   }))
-  return decryptItem(res.Item) || null
+  return (await decryptItem(res.Item)) || null
 }
 
 /**
@@ -82,9 +82,8 @@ export async function getPlaidItemsByUser(userId) {
     KeyConditionExpression: 'userId = :uid',
     ExpressionAttributeValues: { ':uid': userId },
   }))
-  return (res.Items || [])
-    .filter(item => !item.itemId?.startsWith('st_'))
-    .map(decryptItem)
+  const items = (res.Items || []).filter(item => !item.itemId?.startsWith('st_'))
+  return Promise.all(items.map(decryptItem))
 }
 
 /**
@@ -127,7 +126,7 @@ export async function getPlaidItemByItemId(itemId) {
     ExpressionAttributeValues: { ':iid': itemId },
     Limit: 1,
   }))
-  return decryptItem(res.Items?.[0]) || null
+  return (await decryptItem(res.Items?.[0])) || null
 }
 
 /**

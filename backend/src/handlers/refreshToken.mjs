@@ -12,7 +12,7 @@ import { createRequestLogger, createAuditLogger } from '../lib/logger.mjs'
  */
 export async function handler(event) {
   try {
-    const auth = requireAuth(event, { requireMfa: true })
+    const auth = await requireAuth(event, { requireMfa: true })
     if (auth.error) {
       return err(auth.error.statusCode, auth.error.message)
     }
@@ -38,7 +38,7 @@ export async function handler(event) {
 
     // Issue fresh token with current user state
     const isSuperAdmin = isEnvSuperAdmin(user.email)
-    const token = signToken(user.userId, {
+    const token = await signToken(user.userId, {
       mfaVerified: true,
       orgId: user.orgId || null,
       orgRole: user.orgRole || null,

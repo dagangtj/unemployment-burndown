@@ -144,6 +144,7 @@ Globals:
         SNAPSHOT_RETENTION_DAYS: !Ref SnapshotRetentionDays
         RATE_LIMIT_TABLE: !Ref RateLimitTable
         SUPER_ADMINS: !Ref SuperAdmins
+        SECRETS_ARN: !Ref AppSecrets
 
   Api:
     Cors:
@@ -152,6 +153,23 @@ Globals:
       AllowOrigin: !Sub "'${AllowedOrigin}'"
 
 Resources:
+  # ---------- Secrets Manager ----------
+  AppSecrets:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub '${AWS::StackName}/app-secrets'
+      Description: Application secrets (JWT, Plaid, SnapTrade, SendGrid, encryption key)
+      SecretString: !Sub |
+        {
+          "JWT_SECRET": "${JwtSecret}",
+          "PLAID_CLIENT_ID": "${PlaidClientId}",
+          "PLAID_SECRET": "${PlaidSecret}",
+          "PLAID_ENCRYPTION_KEY": "${PlaidEncryptionKey}",
+          "SNAPTRADE_CLIENT_ID": "${SnapTradeClientId}",
+          "SNAPTRADE_API_SECRET": "${SnapTradeApiSecret}",
+          "SENDGRID_API_KEY": "${SendGridApiKey}"
+        }
+
   # ---------- DynamoDB ----------
   PlaidTokensTable:
     Type: AWS::DynamoDB::Table
@@ -308,6 +326,8 @@ Resources:
       CodeUri: .
       Timeout: 10
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - Statement:
             - Effect: Allow
               Action: dynamodb:DescribeTable
@@ -330,6 +350,8 @@ Resources:
       Handler: src/handlers/orgCreate.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
         - DynamoDBCrudPolicy:
@@ -351,6 +373,8 @@ Resources:
       Handler: src/handlers/orgJoin.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
         - DynamoDBCrudPolicy:
@@ -372,6 +396,8 @@ Resources:
       Handler: src/handlers/orgGet.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
         - DynamoDBCrudPolicy:
@@ -391,6 +417,8 @@ Resources:
       Handler: src/handlers/orgRegenerateCode.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref OrganizationsTable
       Events:
@@ -407,6 +435,8 @@ Resources:
       Handler: src/handlers/inviteCreate.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref HouseholdInvitesTable
         - DynamoDBCrudPolicy:
@@ -428,6 +458,8 @@ Resources:
       Handler: src/handlers/inviteList.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref HouseholdInvitesTable
       Events:
@@ -443,6 +475,8 @@ Resources:
       Handler: src/handlers/inviteDelete.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref HouseholdInvitesTable
       Events:
@@ -458,6 +492,8 @@ Resources:
       Handler: src/handlers/orgRemoveMember.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref OrgMembersTable
         - DynamoDBCrudPolicy:
@@ -475,6 +511,8 @@ Resources:
       Handler: src/handlers/inviteAccept.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref HouseholdInvitesTable
         - DynamoDBCrudPolicy:
@@ -493,6 +531,8 @@ Resources:
       Handler: src/handlers/sendPhoneOtp.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
         - DynamoDBCrudPolicy:
@@ -514,6 +554,8 @@ Resources:
       Handler: src/handlers/verifyPhoneOtp.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
         - DynamoDBCrudPolicy:
@@ -540,6 +582,8 @@ Resources:
       Handler: src/handlers/jobsList.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref JobsTable
       Events:
@@ -555,6 +599,8 @@ Resources:
       Handler: src/handlers/jobsCreate.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref JobsTable
       Events:
@@ -570,6 +616,8 @@ Resources:
       Handler: src/handlers/jobsUpdate.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref JobsTable
       Events:
@@ -585,6 +633,8 @@ Resources:
       Handler: src/handlers/jobsDelete.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref JobsTable
       Events:
@@ -601,6 +651,8 @@ Resources:
       Handler: src/handlers/register.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
         - DynamoDBCrudPolicy:
@@ -620,6 +672,8 @@ Resources:
       Handler: src/handlers/login.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
         - DynamoDBCrudPolicy:
@@ -637,6 +691,8 @@ Resources:
       Handler: src/handlers/verifyMfa.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
         - DynamoDBCrudPolicy:
@@ -654,6 +710,8 @@ Resources:
       Handler: src/handlers/setupMfa.setupHandler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
       Events:
@@ -669,6 +727,8 @@ Resources:
       Handler: src/handlers/setupMfa.enableHandler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
       Events:
@@ -684,6 +744,8 @@ Resources:
       Handler: src/handlers/refreshToken.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
       Events:
@@ -699,6 +761,8 @@ Resources:
       Handler: src/handlers/me.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
       Events:
@@ -714,6 +778,8 @@ Resources:
       Handler: src/handlers/profileUpdate.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
       Events:
@@ -729,6 +795,8 @@ Resources:
       Handler: src/handlers/forgotPassword.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
         - DynamoDBCrudPolicy:
@@ -746,6 +814,8 @@ Resources:
       Handler: src/handlers/resetPassword.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
         - DynamoDBCrudPolicy:
@@ -763,6 +833,8 @@ Resources:
       Handler: src/handlers/recordConsent.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
       Events:
@@ -779,6 +851,8 @@ Resources:
       CodeUri: .
       Timeout: 60
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
         - DynamoDBCrudPolicy:
@@ -799,6 +873,8 @@ Resources:
       Handler: src/handlers/linkToken.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref PlaidTokensTable
       Events:
@@ -814,6 +890,8 @@ Resources:
       Handler: src/handlers/linkTokenUpdate.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref PlaidTokensTable
       Events:
@@ -829,6 +907,8 @@ Resources:
       Handler: src/handlers/exchange.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref PlaidTokensTable
         - S3CrudPolicy:
@@ -847,6 +927,8 @@ Resources:
       CodeUri: .
       Timeout: 60
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref PlaidTokensTable
         - S3CrudPolicy:
@@ -864,6 +946,8 @@ Resources:
       Handler: src/handlers/accounts.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref PlaidTokensTable
         - S3CrudPolicy:
@@ -885,6 +969,8 @@ Resources:
       Handler: src/handlers/disconnect.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref PlaidTokensTable
         - S3CrudPolicy:
@@ -902,6 +988,8 @@ Resources:
       Handler: src/handlers/deleteAppAccount.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - S3CrudPolicy:
             BucketName: !Ref S3Bucket
       Events:
@@ -917,6 +1005,8 @@ Resources:
       Handler: src/handlers/budget.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref PlaidTokensTable
       Events:
@@ -933,6 +1023,8 @@ Resources:
       CodeUri: .
       Timeout: 60
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref PlaidTokensTable
         - DynamoDBCrudPolicy:
@@ -953,6 +1045,8 @@ Resources:
       Handler: src/handlers/snapTradeConnect.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref PlaidTokensTable
       Events:
@@ -968,6 +1062,8 @@ Resources:
       Handler: src/handlers/snapTradeCallback.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref PlaidTokensTable
       Events:
@@ -983,6 +1079,8 @@ Resources:
       Handler: src/handlers/snapTradeAccounts.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref PlaidTokensTable
       Events:
@@ -999,6 +1097,8 @@ Resources:
       CodeUri: .
       Timeout: 60
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref PlaidTokensTable
         - S3CrudPolicy:
@@ -1016,6 +1116,8 @@ Resources:
       Handler: src/handlers/snapTradeDisconnect.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref PlaidTokensTable
       Events:
@@ -1031,6 +1133,8 @@ Resources:
       Handler: src/handlers/snapTradeReconnect.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref PlaidTokensTable
       Events:
@@ -1047,6 +1151,8 @@ Resources:
       Handler: src/handlers/getData.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - S3ReadPolicy:
             BucketName: !Ref S3Bucket
       Events:
@@ -1062,6 +1168,8 @@ Resources:
       Handler: src/handlers/putData.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - S3CrudPolicy:
             BucketName: !Ref S3Bucket
       Events:
@@ -1077,6 +1185,8 @@ Resources:
       Handler: src/handlers/getStatements.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - S3ReadPolicy:
             BucketName: !Ref S3Bucket
       Events:
@@ -1092,6 +1202,8 @@ Resources:
       Handler: src/handlers/getStatements.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - S3ReadPolicy:
             BucketName: !Ref S3Bucket
       Events:
@@ -1107,6 +1219,8 @@ Resources:
       Handler: src/handlers/patchTransaction.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - S3CrudPolicy:
             BucketName: !Ref S3Bucket
       Events:
@@ -1122,6 +1236,8 @@ Resources:
       Handler: src/handlers/deleteStatementsByAccount.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - S3CrudPolicy:
             BucketName: !Ref S3Bucket
       Events:
@@ -1138,6 +1254,8 @@ Resources:
       Handler: src/handlers/getSnapshots.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - S3ReadPolicy:
             BucketName: !Ref S3Bucket
       Events:
@@ -1153,6 +1271,8 @@ Resources:
       Handler: src/handlers/postSnapshot.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - S3CrudPolicy:
             BucketName: !Ref S3Bucket
       Events:
@@ -1168,6 +1288,8 @@ Resources:
       Handler: src/handlers/getSnapshotByDate.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - S3ReadPolicy:
             BucketName: !Ref S3Bucket
       Events:
@@ -1184,6 +1306,8 @@ Resources:
       Handler: src/handlers/adminImpersonate.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
       Events:
@@ -1199,6 +1323,8 @@ Resources:
       Handler: src/handlers/adminOrgs.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref OrganizationsTable
         - DynamoDBCrudPolicy:
@@ -1216,6 +1342,8 @@ Resources:
       Handler: src/handlers/adminUsers.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
       Events:
@@ -1231,6 +1359,8 @@ Resources:
       Handler: src/handlers/adminOrgDetail.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref OrganizationsTable
         - DynamoDBCrudPolicy:
@@ -1250,6 +1380,8 @@ Resources:
       Handler: src/handlers/adminPlaidLimits.getHandler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref PlaidTokensTable
       Events:
@@ -1265,6 +1397,8 @@ Resources:
       Handler: src/handlers/adminPlaidLimits.putHandler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref PlaidTokensTable
       Events:
@@ -1280,6 +1414,8 @@ Resources:
       Handler: src/handlers/adminResetPlaidBudget.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - DynamoDBCrudPolicy:
             TableName: !Ref PlaidTokensTable
       Events:
@@ -1296,6 +1432,8 @@ Resources:
       CodeUri: .
       Timeout: 60
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - S3CrudPolicy:
             BucketName: !Ref S3Bucket
       Events:
@@ -1312,6 +1450,8 @@ Resources:
       Handler: src/handlers/sendAlerts.handler
       CodeUri: .
       Policies:
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref AppSecrets
         - S3ReadPolicy:
             BucketName: !Ref S3Bucket
       Events:

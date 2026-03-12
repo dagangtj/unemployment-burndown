@@ -17,7 +17,7 @@ import { createRequestLogger, createAuditLogger } from '../lib/logger.mjs'
  */
 export async function handler(event) {
   try {
-    const { user: tokenUser, error: authErr } = requireAuth(event)
+    const { user: tokenUser, error: authErr } = await requireAuth(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const user = await getUser(tokenUser.sub)
@@ -63,7 +63,7 @@ export async function handler(event) {
     await writeDataJson(initialData, orgId)
 
     // Issue new JWT with org info
-    const token = signToken(user.userId, {
+    const token = await signToken(user.userId, {
       mfaVerified: tokenUser.mfaVerified,
       orgId,
       orgRole: 'owner',

@@ -12,7 +12,7 @@ const RETENTION_DAYS = parseInt(process.env.SNAPSHOT_RETENTION_DAYS || '90', 10)
  */
 export async function handler(event) {
   try {
-    const { user, error: authErr } = requireOrg(event)
+    const { user, error: authErr } = await requireOrg(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
     const orgId = user.orgId
