@@ -506,11 +506,21 @@ export function CategoryDetailView({ categoryKey, transactions, prevPeriodTransa
   const [selectedIds, setSelectedIds] = useState(new Set())
   const [lastClickedIndex, setLastClickedIndex] = useState(null)
   const [bulkCategoryOpen, setBulkCategoryOpen] = useState(false)
+  const [bulkCategorySearch, setBulkCategorySearch] = useState('')
   const bulkCategoryRef = useRef(null)
+  const bulkCategorySearchRef = useRef(null)
   const { addToast } = useToast()
 
   // Clear selection when view context changes
-  useEffect(() => { setSelectedIds(new Set()); setLastClickedIndex(null); setBulkCategoryOpen(false) }, [categoryKey, merchantFilter])
+  useEffect(() => { setSelectedIds(new Set()); setLastClickedIndex(null); setBulkCategoryOpen(false); setBulkCategorySearch('') }, [categoryKey, merchantFilter])
+
+  // Auto-focus search input when dropdown opens
+  useEffect(() => {
+    if (bulkCategoryOpen && bulkCategorySearchRef.current) {
+      bulkCategorySearchRef.current.focus()
+    }
+    if (!bulkCategoryOpen) setBulkCategorySearch('')
+  }, [bulkCategoryOpen])
 
   // Close bulk category picker on outside click
   useEffect(() => {
@@ -820,39 +830,73 @@ export function CategoryDetailView({ categoryKey, transactions, prevPeriodTransa
               </button>
               {bulkCategoryOpen && (
                 <div
-                  className="absolute left-0 top-full z-50 mt-1 rounded-lg shadow-lg py-1 min-w-[280px] max-h-[320px] overflow-y-auto"
+                  className="absolute left-0 top-full z-50 mt-1 rounded-lg shadow-lg min-w-[300px] max-h-[480px] flex flex-col"
                   style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}
                 >
-                  <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                    Move {selectedIds.size} transaction{selectedIds.size > 1 ? 's' : ''} to...
-                  </div>
-                  {STATEMENT_CATEGORIES.map(c => (
-                    <div key={c.key}>
-                      <button
-                        onClick={() => handleBulkCategoryChange(c.key + '_general')}
-                        className="w-full text-left px-3 py-1.5 text-xs transition-colors flex items-center gap-2"
-                        style={{ color: 'var(--text-primary)' }}
-                        onMouseEnter={e => { e.currentTarget.style.background = 'var(--bg-hover, rgba(255,255,255,0.05))' }}
-                        onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
-                      >
-                        <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: c.color }} />
-                        <span className="truncate">{c.label}</span>
-                      </button>
-                      {c.subCategories && c.subCategories.filter(s => s.key !== c.key + '_general').map(sub => (
-                        <button
-                          key={sub.key}
-                          onClick={() => handleBulkCategoryChange(sub.key)}
-                          className="w-full text-left pl-7 pr-3 py-1 text-[11px] transition-colors flex items-center gap-2"
-                          style={{ color: 'var(--text-secondary)' }}
-                          onMouseEnter={e => { e.currentTarget.style.background = 'var(--bg-hover, rgba(255,255,255,0.05))' }}
-                          onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
-                        >
-                          <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: sub.color }} />
-                          <span className="truncate">{sub.label}</span>
-                        </button>
-                      ))}
+                  <div className="px-3 pt-2 pb-1.5 flex-shrink-0" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                    <div className="relative">
+                      <Search size={13} className="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
+                      <input
+                        ref={bulkCategorySearchRef}
+                        type="text"
+                        value={bulkCategorySearch}
+                        onChange={e => setBulkCategorySearch(e.target.value)}
+                        placeholder="Search categories..."
+                        className="w-full pl-7 pr-2 py-1.5 rounded-md text-xs outline-none"
+                        style={{ background: 'var(--bg-subtle, var(--bg-surface))', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+                      />
                     </div>
-                  ))}
+                    <div className="mt-1.5 text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                      Move {selectedIds.size} transaction{selectedIds.size > 1 ? 's' : ''} to...
+                    </div>
+                  </div>
+                  <div className="overflow-y-auto py-1 flex-1">
+                    {STATEMENT_CATEGORIES.map(c => {
+                      const q = bulkCategorySearch.toLowerCase()
+                      const parentMatch = !q || c.label.toLowerCase().includes(q)
+                      const matchingSubs = c.subCategories
+                        ? c.subCategories.filter(s => s.key !== c.key + '_general' && (!q || s.label.toLowerCase().includes(q)))
+                        : []
+                      if (!parentMatch && matchingSubs.length === 0) return null
+                      return (
+                        <div key={c.key}>
+                          {parentMatch && (
+                            <button
+                              onClick={() => handleBulkCategoryChange(c.key + '_general')}
+                              className="w-full text-left px-3 py-1.5 text-xs transition-colors flex items-center gap-2"
+                              style={{ color: 'var(--text-primary)' }}
+                              onMouseEnter={e => { e.currentTarget.style.background = 'var(--bg-hover, rgba(255,255,255,0.05))' }}
+                              onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
+                            >
+                              <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: c.color }} />
+                              <span className="truncate">{c.label}</span>
+                            </button>
+                          )}
+                          {(parentMatch ? (c.subCategories || []).filter(s => s.key !== c.key + '_general') : matchingSubs).map(sub => (
+                            <button
+                              key={sub.key}
+                              onClick={() => handleBulkCategoryChange(sub.key)}
+                              className="w-full text-left pl-7 pr-3 py-1 text-[11px] transition-colors flex items-center gap-2"
+                              style={{ color: 'var(--text-secondary)' }}
+                              onMouseEnter={e => { e.currentTarget.style.background = 'var(--bg-hover, rgba(255,255,255,0.05))' }}
+                              onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
+                            >
+                              <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: sub.color }} />
+                              <span className="truncate">{sub.label}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )
+                    })}
+                    {STATEMENT_CATEGORIES.every(c => {
+                      const q = bulkCategorySearch.toLowerCase()
+                      return !(!q || c.label.toLowerCase().includes(q)) && !(c.subCategories || []).some(s => s.key !== c.key + '_general' && s.label.toLowerCase().includes(q))
+                    }) && (
+                      <div className="px-3 py-3 text-xs text-center" style={{ color: 'var(--text-muted)' }}>
+                        No categories match "{bulkCategorySearch}"
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
