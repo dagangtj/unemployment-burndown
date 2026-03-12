@@ -4,8 +4,9 @@ const TierContext = createContext({ tier: 'free', isPremium: false })
 
 export function TierProvider({ children, user }) {
   const value = useMemo(() => {
-    const tier = user?.tier || 'premium'
-    return { tier, isPremium: true }
+    const tier = user?.tier || 'free'
+    const isPremium = tier === 'premium' || user?.isSuperAdmin === true
+    return { tier, isPremium }
   }, [user?.tier, user?.isSuperAdmin])
 
   return (
