@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 import { formatCurrency } from '../utils/formatters'
 import SectionCard from '../components/layout/SectionCard'
 import NetWorthTrendChart from '../components/chart/NetWorthTrendChart'
@@ -105,6 +106,7 @@ export default function NetWorthDashboardPage({
   monthlyBenefits = 0,
   jobs = [],
 }) {
+  useDocumentTitle('Net Worth')
   const [activeTab, setActiveTab] = useState('overview')
 
   // Compute key metrics

@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 
 import { API_BASE } from '../utils/apiClient'
 
 export default function ResetPasswordPage() {
+  useDocumentTitle('Reset Password')
   const [searchParams] = useSearchParams()
   const tokenFromUrl = searchParams.get('token') || ''
 

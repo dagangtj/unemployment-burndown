@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 import dayjs from 'dayjs'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
@@ -604,6 +605,7 @@ export default function BudgetPage({
   currentNetBurn,
   totalRunwayMonths,
 }) {
+  useDocumentTitle('Budget')
   const [selectedMonth, setSelectedMonth] = useState(null)
 
   const {
