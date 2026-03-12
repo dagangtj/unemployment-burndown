@@ -22,13 +22,17 @@ export function useOnlineStatus() {
   }, [])
 
   useEffect(() => {
+    const goOnline = () => setIsOnline(true)
+    const goOffline = () => setIsOnline(false)
+
     window.addEventListener('online', goOnline)
     window.addEventListener('offline', goOffline)
+
     return () => {
       window.removeEventListener('online', goOnline)
       window.removeEventListener('offline', goOffline)
     }
-  }, [goOnline, goOffline])
+  }, [])
 
   return { online, wasOffline }
 }

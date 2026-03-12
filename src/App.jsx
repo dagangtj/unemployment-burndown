@@ -207,6 +207,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
     <NotificationPanel />
     <ToastContainer />
     <SkeletonStyles />
+    <OfflineBanner />
     <div className="min-h-screen theme-page" style={{ color: 'var(--text-primary)' }}>
       <a
         href="#main-content"

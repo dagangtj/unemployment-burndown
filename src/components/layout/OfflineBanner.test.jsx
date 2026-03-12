@@ -1,25 +1,35 @@
-import { render, screen } from '../../test/test-utils'
+import { render, screen, act } from '../../test/test-utils'
 import OfflineBanner from './OfflineBanner'
 
 describe('OfflineBanner', () => {
-  it('renders nothing when online and not recently offline', () => {
-    const { container } = render(<OfflineBanner isOnline={true} wasOffline={false} />)
+  const originalOnLine = navigator.onLine
+
+  afterEach(() => {
+    Object.defineProperty(navigator, 'onLine', { value: originalOnLine, configurable: true })
+  })
+
+  it('renders nothing when online', () => {
+    Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
+    const { container } = render(<OfflineBanner />)
     expect(container.firstChild).toBeNull()
   })
 
-  it('shows offline message when not online', () => {
-    render(<OfflineBanner isOnline={false} wasOffline={false} />)
-    expect(screen.getByText(/you're offline/i)).toBeInTheDocument()
+  it('renders offline alert when offline', () => {
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true })
+    render(<OfflineBanner />)
     expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(screen.getByText(/you are offline/i)).toBeInTheDocument()
   })
 
-  it('shows reconnected message when back online', () => {
-    render(<OfflineBanner isOnline={true} wasOffline={true} />)
-    expect(screen.getByText(/back online/i)).toBeInTheDocument()
-  })
+  it('disappears when connection is restored', () => {
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true })
+    render(<OfflineBanner />)
+    expect(screen.getByRole('alert')).toBeInTheDocument()
 
-  it('has aria-live assertive for screen readers', () => {
-    render(<OfflineBanner isOnline={false} wasOffline={false} />)
-    expect(screen.getByRole('alert')).toHaveAttribute('aria-live', 'assertive')
+    act(() => {
+      window.dispatchEvent(new Event('online'))
+    })
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

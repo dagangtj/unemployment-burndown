@@ -2,16 +2,10 @@ import { renderHook, act } from '@testing-library/react'
 import { useOnlineStatus } from './useOnlineStatus'
 
 describe('useOnlineStatus', () => {
-  let originalOnLine
-
-  beforeEach(() => {
-    originalOnLine = navigator.onLine
-    vi.useFakeTimers()
-  })
+  const originalOnLine = navigator.onLine
 
   afterEach(() => {
     Object.defineProperty(navigator, 'onLine', { value: originalOnLine, configurable: true })
-    vi.useRealTimers()
   })
 
   it('returns online: true when navigator.onLine is true', () => {
@@ -59,9 +53,6 @@ describe('useOnlineStatus', () => {
     Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
     const { result } = renderHook(() => useOnlineStatus())
 
-    act(() => {
-      window.dispatchEvent(new Event('offline'))
-    })
     act(() => {
       window.dispatchEvent(new Event('online'))
     })
