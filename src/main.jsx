@@ -11,6 +11,14 @@ import ScrollToTop from './components/common/ScrollToTop.jsx'
 // Validate environment variables at startup (logs warnings for missing vars)
 import './utils/env.js'
 
+// Global error handlers to catch errors that bypass React's ErrorBoundary
+window.addEventListener('error', (e) => {
+  console.error('[global error]', e.message, e.filename, e.lineno, e.error)
+})
+window.addEventListener('unhandledrejection', (e) => {
+  console.error('[unhandled rejection]', e.reason)
+})
+
 // Strip trailing slash to prevent Amplify refresh routing issues
 const { pathname, search, hash } = window.location;
 if (pathname.length > 1 && pathname.endsWith('/')) {

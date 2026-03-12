@@ -87,8 +87,8 @@ export default function App() {
   const returnToRef = useRef(null)
   const prevAuthedRef = useRef(authed)
 
-  // Capture intended destination when not authenticated
-  if (!loading && !authed && !PUBLIC_PATHS.includes(location.pathname) && location.pathname !== '/') {
+  // Capture intended destination when not authenticated (exclude /login to avoid redirect loop)
+  if (!loading && !authed && !PUBLIC_PATHS.includes(location.pathname) && location.pathname !== '/' && location.pathname !== '/login') {
     returnToRef.current = location.pathname + location.search
   }
 
