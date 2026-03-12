@@ -77,6 +77,7 @@ export default function OneTimeIncomePanel({ items, onChange, people = [], filte
                     ? 'ring-2 ring-emerald-500/50 ring-inset'
                     : ''
                 } ${dimmed ? 'opacity-25' : ''}`}
+                style={showLinkCol ? { gridTemplateColumns: '20px 1fr 130px 110px 32px 32px 32px 32px' } : undefined}
                 {...getItemProps(item.id)}
               >
                 {/* Subrow 1: drag · description */}
