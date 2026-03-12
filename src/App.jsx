@@ -51,6 +51,8 @@ import ToastContainer from './components/notifications/ToastContainer'
 import { Search } from 'lucide-react'
 import CommandPalette from './components/layout/CommandPalette'
 import ErrorBoundary from './components/common/ErrorBoundary'
+import OfflineBanner from './components/common/OfflineBanner'
+import { useOnlineStatus } from './hooks/useOnlineStatus'
 import AppLoadingSkeleton from './components/common/AppLoadingSkeleton'
 import BurndownPageSkeleton from './components/common/BurndownPageSkeleton'
 import { SkeletonStyles } from './components/common/Skeleton'
@@ -168,7 +170,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
   const [globalSelectedCardId, setGlobalSelectedCardId] = useState(null)
   const [globalSidebarCollapsed, setGlobalSidebarCollapsed] = useState(false)
   const [cmdkOpen, setCmdkOpen] = useState(false)
-  const { online, wasOffline } = useOnlineStatus()
+  const online = useOnlineStatus()
 
   // Cmd+K / Ctrl+K to open command palette
   useEffect(() => {
@@ -187,6 +189,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
 
   return (
     <>
+    {!online && <OfflineBanner />}
     {impersonating && <ImpersonationBanner user={user} onStop={stopImpersonating} />}
     <OfflineBanner online={online} wasOffline={wasOffline} />
     <ToastProvider>

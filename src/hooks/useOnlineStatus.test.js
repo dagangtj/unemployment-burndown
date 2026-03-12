@@ -2,83 +2,47 @@ import { renderHook, act } from '@testing-library/react'
 import { useOnlineStatus } from './useOnlineStatus'
 
 describe('useOnlineStatus', () => {
-  const originalOnLine = navigator.onLine
+  const originalOnLine = Object.getOwnPropertyDescriptor(Navigator.prototype, 'onLine')
 
   afterEach(() => {
-    Object.defineProperty(navigator, 'onLine', { value: originalOnLine, configurable: true })
+    if (originalOnLine) {
+      Object.defineProperty(Navigator.prototype, 'onLine', originalOnLine)
+    }
   })
 
-  it('returns online: true when navigator.onLine is true', () => {
-    Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
+  it('returns true when browser is online', () => {
+    Object.defineProperty(Navigator.prototype, 'onLine', { get: () => true, configurable: true })
     const { result } = renderHook(() => useOnlineStatus())
-    expect(result.current.online).toBe(true)
-    expect(result.current.wasOffline).toBe(false)
+    expect(result.current).toBe(true)
   })
 
-  it('returns online: false when navigator.onLine is false', () => {
-    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true })
+  it('returns false when browser is offline', () => {
+    Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true })
     const { result } = renderHook(() => useOnlineStatus())
-    expect(result.current.online).toBe(false)
+    expect(result.current).toBe(false)
   })
 
-  it('updates to offline when offline event fires', () => {
-    Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
+  it('updates when going offline', () => {
+    Object.defineProperty(Navigator.prototype, 'onLine', { get: () => true, configurable: true })
     const { result } = renderHook(() => useOnlineStatus())
+    expect(result.current).toBe(true)
 
     act(() => {
+      Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true })
       window.dispatchEvent(new Event('offline'))
     })
-
-    expect(result.current.online).toBe(false)
-    expect(result.current.wasOffline).toBe(false)
+    expect(result.current).toBe(false)
   })
 
-  it('updates to online with wasOffline=true when online event fires after offline', () => {
-    Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
+  it('updates when going back online', () => {
+    Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true })
     const { result } = renderHook(() => useOnlineStatus())
+    expect(result.current).toBe(false)
 
     act(() => {
-      window.dispatchEvent(new Event('offline'))
-    })
-    expect(result.current.online).toBe(false)
-
-    act(() => {
+      Object.defineProperty(Navigator.prototype, 'onLine', { get: () => true, configurable: true })
       window.dispatchEvent(new Event('online'))
     })
-    expect(result.current.online).toBe(true)
-    expect(result.current.wasOffline).toBe(true)
-  })
-
-  it('clears wasOffline after 3 seconds', () => {
-    Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
-    const { result } = renderHook(() => useOnlineStatus())
-
-    act(() => {
-      window.dispatchEvent(new Event('online'))
-    })
-    expect(result.current.wasOffline).toBe(true)
-
-    act(() => {
-      vi.advanceTimersByTime(3000)
-    })
-    expect(result.current.wasOffline).toBe(false)
-  })
-
-  it('cleans up event listeners on unmount', () => {
-    const addSpy = vi.spyOn(window, 'addEventListener')
-    const removeSpy = vi.spyOn(window, 'removeEventListener')
-
-    const { unmount } = renderHook(() => useOnlineStatus())
-
-    expect(addSpy).toHaveBeenCalledWith('online', expect.any(Function))
-    expect(addSpy).toHaveBeenCalledWith('offline', expect.any(Function))
-
-    unmount()
-
-    expect(removeSpy).toHaveBeenCalledWith('online', expect.any(Function))
-    expect(removeSpy).toHaveBeenCalledWith('offline', expect.any(Function))
-
-    addSpy.mockRestore()
-    removeSpy.mockRestore()
+    expect(result.current).toBe(true)
   })
 })

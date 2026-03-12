@@ -1,18 +1,16 @@
 import { apiFetch } from './apiClient'
 
-describe('apiFetch', () => {
-  let originalOnLine
-
-  beforeEach(() => {
-    originalOnLine = navigator.onLine
-  })
+describe('apiFetch offline guard', () => {
+  const originalOnLine = Object.getOwnPropertyDescriptor(Navigator.prototype, 'onLine')
 
   afterEach(() => {
-    Object.defineProperty(navigator, 'onLine', { value: originalOnLine, configurable: true })
+    if (originalOnLine) {
+      Object.defineProperty(Navigator.prototype, 'onLine', originalOnLine)
+    }
   })
 
-  it('throws with offline message when navigator.onLine is false', async () => {
-    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true })
-    await expect(apiFetch('/api/test')).rejects.toThrow('You are offline')
+  it('throws immediately when offline', async () => {
+    Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true })
+    await expect(apiFetch('/api/test')).rejects.toThrow(/you are offline/i)
   })
 })

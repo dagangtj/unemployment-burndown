@@ -104,7 +104,7 @@ export function refreshTokenSingleton() {
  */
 export async function apiFetch(path, options = {}) {
   if (!navigator.onLine) {
-    throw new Error('You are offline. Please check your internet connection.')
+    throw new Error('You are offline — please check your internet connection')
   }
 
   const url = `${API_BASE}${path}`
