@@ -117,4 +117,7 @@ export const DEFAULTS = {
     ptoPayout: 0,
     delaysUnemployment: false,
   },
+  budgetStreak: {
+    acknowledgedMilestones: [],
+  },
 }
