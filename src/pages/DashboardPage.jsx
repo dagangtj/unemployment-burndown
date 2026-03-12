@@ -31,7 +31,6 @@ const WIDGET_REGISTRY = [
   { id: 'onetimePurchases',  label: 'One-Time Purchases',     page: 'Burndown',      path: '/',              anchor: '#sec-onetimepurchases', icon: ShoppingCart,  category: 'Burndown',     size: 'standard' },
   { id: 'onetimeIncome',     label: 'One-Time Income',        page: 'Burndown',      path: '/',              anchor: '#sec-onetimeincome',    icon: DollarSign,   category: 'Burndown',     size: 'standard' },
   { id: 'monthlyIncome',     label: 'Monthly Income',         page: 'Burndown',      path: '/',              anchor: '#sec-monthlyincome',    icon: Wallet,       category: 'Burndown',     size: 'standard' },
-  { id: 'advertisingRevenue',label: 'Advertising Revenue',    page: 'Burndown',      path: '/',              anchor: '#sec-advertisingrevenue',icon: DollarSign,  category: 'Burndown',     size: 'standard' },
   { id: 'assets',            label: 'Assets',                 page: 'Burndown',      path: '/',              anchor: '#sec-assets',           icon: Building,     category: 'Burndown',     size: 'standard' },
   { id: 'properties',        label: 'Properties',             page: 'Burndown',      path: '/',              anchor: '#sec-properties',       icon: Building,     category: 'Burndown',     size: 'standard' },
   { id: 'homeImprovements',  label: 'Home Improvements',      page: 'Burndown',      path: '/',              anchor: '#sec-homeimprovements', icon: Wrench,       category: 'Burndown',     size: 'standard' },

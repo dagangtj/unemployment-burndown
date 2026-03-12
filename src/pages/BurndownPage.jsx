@@ -10,7 +10,7 @@ import OneTimeExpensePanel from '../components/finances/OneTimeExpensePanel'
 import OneTimePurchasePanel from '../components/finances/OneTimePurchasePanel'
 import OneTimeIncomePanel from '../components/finances/OneTimeIncomePanel'
 import MonthlyIncomePanel from '../components/finances/MonthlyIncomePanel'
-import AdvertisingRevenuePanel from '../components/finances/AdvertisingRevenuePanel'
+
 import PropertyPanel from '../components/finances/PropertyPanel'
 import HomeImprovementPanel from '../components/finances/HomeImprovementPanel'
 import AssetsPanel from '../components/finances/AssetsPanel'
@@ -77,9 +77,6 @@ export default function BurndownPage({
   severance,
   onSeveranceChange,
   baseRunwayMonths,
-  // Advertising
-  advertisingRevenue,
-  onAdvertisingRevenueChange,
   // What-if extras
   furloughDate,
   derivedStartDate,
@@ -384,12 +381,6 @@ export default function BurndownPage({
         </SectionCard>
       )}
 
-      {/* Advertising vs Ad Revenue â€" full width */}
-      {viewSettings.sections.advertisingRevenue && (
-        <SectionCard id="sec-advertisingrevenue" title="Advertising vs Ad Revenue" className="scroll-mt-20">
-          <AdvertisingRevenuePanel value={advertisingRevenue} onChange={onAdvertisingRevenueChange} people={people} />
-        </SectionCard>
-      )}
 
       {/* Sellable assets â€" full width */}
       {viewSettings.sections.assets && (
