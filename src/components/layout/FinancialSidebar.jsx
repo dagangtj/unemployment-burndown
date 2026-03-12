@@ -288,6 +288,7 @@ export default function FinancialSidebar({
   monthlyBenefits = 0,
   monthlyInvestments = 0,
   currentNetBurn = 0,
+  effectiveMonthlyBurn,
   totalRunwayMonths = null,
   // raw data for breakdowns
   savingsAccounts = [],

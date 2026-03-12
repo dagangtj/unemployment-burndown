@@ -1,6 +1,9 @@
 import { formatDate, formatMonths, formatCurrency } from '../../utils/formatters'
 
-export default function RunwayBanner({ runoutDate, totalRunwayMonths, currentNetBurn, savings }) {
+export default function RunwayBanner({ runoutDate, totalRunwayMonths, currentNetBurn, effectiveMonthlyBurn, savings }) {
+  // Use effectiveMonthlyBurn (derived from simulation) when available — it's always
+  // consistent with the runway.  Fall back to the current-month snapshot.
+  const displayBurn = effectiveMonthlyBurn ?? currentNetBurn
   const months = totalRunwayMonths
 
   let accentColor, accentBorder, dotColor, label
@@ -64,8 +67,8 @@ export default function RunwayBanner({ runoutDate, totalRunwayMonths, currentNet
           <p className="text-xs uppercase tracking-wider font-medium mb-1" style={{ color: 'var(--text-muted)' }}>
             Net Burn / Mo
           </p>
-          <p className={`text-xl font-semibold sensitive ${currentNetBurn > 0 ? 'text-red-400' : 'text-emerald-400'}`}>
-            {currentNetBurn > 0 ? '-' : '+'}{formatCurrency(Math.abs(currentNetBurn))}
+          <p className={`text-xl font-semibold sensitive ${displayBurn > 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+            {displayBurn > 0 ? '-' : '+'}{formatCurrency(Math.abs(displayBurn))}
           </p>
         </div>
       </div>

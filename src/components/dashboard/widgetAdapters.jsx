@@ -36,6 +36,7 @@ const RunwayAdapter = memo(function RunwayAdapter() {
       runoutDate={fd.current.runoutDate}
       totalRunwayMonths={fd.current.totalRunwayMonths}
       currentNetBurn={fd.current.currentNetBurn}
+      effectiveMonthlyBurn={fd.current.effectiveMonthlyBurn}
       savings={fd.totalSavings}
     />
   )
