@@ -156,6 +156,17 @@ export default function ExpensePanel({ expenses, onChange, people = [], filterPe
         <span></span>
       </div>
 
+      {/* Empty state */}
+      {expenses.length === 0 && (
+        <div
+          className="flex flex-col items-center justify-center py-8 px-4 rounded-lg border border-dashed text-center"
+          style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+        >
+          <p className="text-sm font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>No expenses added yet</p>
+          <p className="text-xs">Add your monthly expenses to see how they affect your runway.</p>
+        </div>
+      )}
+
       {/* Expense rows */}
       <div className="space-y-2">
         {expenses.map(expense => {

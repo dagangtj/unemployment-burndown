@@ -132,6 +132,17 @@ export default function SavingsPanel({ accounts, onChange, people = [], filterPe
         <span></span>
       </div>
 
+      {/* Empty state */}
+      {accounts.length === 0 && (
+        <div
+          className="flex flex-col items-center justify-center py-8 px-4 rounded-lg border border-dashed text-center"
+          style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+        >
+          <p className="text-sm font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>No savings accounts yet</p>
+          <p className="text-xs">Add your savings accounts to track your financial runway.</p>
+        </div>
+      )}
+
       {/* Account rows */}
       <div className="space-y-2">
         {accounts.map(account => {
