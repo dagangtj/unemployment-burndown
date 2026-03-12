@@ -39,8 +39,6 @@ import AcceptInvite from './components/auth/AcceptInvite'
 const SuperAdminPage = lazy(() => import('./pages/SuperAdminPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 import ImpersonationBanner from './components/admin/ImpersonationBanner'
-import OfflineBanner from './components/connectivity/OfflineBanner'
-import OrgSettings from './components/org/OrgSettings'
 import ProfileMenu from './components/profile/ProfileMenu'
 import { NotificationsProvider } from './context/NotificationsContext'
 import { ToastProvider } from './context/ToastContext'
@@ -164,7 +162,6 @@ export default function App() {
 function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpersonating }) {
   const [presentationMode, setPresentationMode] = useState(false)
   const [logOpen, setLogOpen] = useState(false)
-  const [orgOpen, setOrgOpen] = useState(false)
   const [viewSettings, setViewSettings] = useState(DEFAULT_VIEW)
   const [globalSelectedCardId, setGlobalSelectedCardId] = useState(null)
   const [globalSidebarCollapsed, setGlobalSidebarCollapsed] = useState(false)
@@ -247,11 +244,6 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
         />
       )}
 
-      {/* Household settings panel */}
-      {orgOpen && (
-        <OrgSettings user={user} onClose={() => setOrgOpen(false)} />
-      )}
-
       <CommandPalette
         open={cmdkOpen}
         onOpenChange={setCmdkOpen}
@@ -296,7 +288,6 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               logCount={fd.logEntries.length}
               onPresent={() => setPresentationMode(true)}
               onSignOut={logout}
-              onHousehold={() => setOrgOpen(true)}
             />
           </div>
         }

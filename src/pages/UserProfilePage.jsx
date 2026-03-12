@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import useDocumentTitle from '../hooks/useDocumentTitle'
-import { User, Users, Mail, Building2, Shield, Key, Bell, BellOff, Trash2, AlertTriangle, Sun, Moon, Monitor, EyeOff, Briefcase, Palette, Camera, MapPin, Download, Table, FileText, Package, Database, CreditCard, TrendingUp, DollarSign, Lock } from 'lucide-react'
+import { User, Users, Mail, Building2, Shield, Key, Bell, BellOff, Trash2, AlertTriangle, Sun, Moon, Monitor, EyeOff, Briefcase, Palette, Camera, MapPin, Download, Table, FileText, Package, Database, CreditCard, TrendingUp, DollarSign } from 'lucide-react'
 import {
   exportBurndownCSV,
   exportExpensesCSV,
@@ -15,7 +14,7 @@ import {
   exportFullBackupJSON,
 } from '../utils/export'
 import { Link } from 'react-router-dom'
-import { validateAvatarFile } from '../utils/validation'
+import { validateAvatarFile, validateEmail } from '../utils/validation'
 import { useAuth } from '../hooks/useAuth'
 import { useNotificationsContext } from '../context/NotificationsContext'
 import { useTheme } from '../context/ThemeContext'
@@ -26,7 +25,8 @@ import AlertSettings from '../components/notifications/AlertSettings'
 import PropertyLocationSettings from '../components/settings/PropertyLocationSettings'
 import JobsPanel from '../components/finances/JobsPanel'
 
-import { API_BASE, authHeaders } from '../utils/apiClient'
+import { useToast } from '../context/ToastContext'
+import { API_BASE, authHeaders, safeJson } from '../utils/apiClient'
 import { compressImage } from '../utils/imageUtils'
 
 const COLOR_KEYS = Object.keys(PROFILE_COLORS)
@@ -37,17 +37,28 @@ const SNOOZE_OPTIONS = [
   { label: '1 week', ms: 7 * 24 * 60 * 60 * 1000 },
 ]
 
-const NAV_ITEMS = [
-  { id: 'profile', label: 'Profile', icon: User, group: 'ACCOUNT' },
-  { id: 'account', label: 'Security', icon: Shield, group: 'ACCOUNT' },
-  { id: 'appearance', label: 'Appearance', icon: Palette, group: 'ACCOUNT' },
-  { id: 'notifications', label: 'Notifications', icon: Bell, group: 'ACCOUNT' },
-  { id: 'properties', label: 'Properties', icon: MapPin, group: 'HOUSEHOLD' },
-  { id: 'jobs', label: 'Job History', icon: Briefcase, group: 'HOUSEHOLD' },
-  { id: 'people', label: 'People', icon: Users, group: 'HOUSEHOLD' },
-  { id: 'data', label: 'Data', icon: Download, group: 'HOUSEHOLD' },
+const NAV_GROUPS = [
+  {
+    label: 'ACCOUNT',
+    items: [
+      { id: 'profile', label: 'Profile', icon: User },
+      { id: 'account', label: 'Security', icon: Key },
+      { id: 'appearance', label: 'Appearance', icon: Palette },
+      { id: 'notifications', label: 'Notifications', icon: Bell },
+    ],
+  },
+  {
+    label: 'HOUSEHOLD',
+    items: [
+      { id: 'properties', label: 'Properties', icon: MapPin },
+      { id: 'jobs', label: 'Job History', icon: Briefcase },
+      { id: 'people', label: 'People', icon: Users },
+      { id: 'data', label: 'Data', icon: Download },
+    ],
+  },
 ]
 
+const NAV_ITEMS = NAV_GROUPS.flatMap(g => g.items)
 
 export default function UserProfilePage({ user: userProp, updateProfile, jobs = [], onJobsChange, people = [], allTransactions = [], transactionOverrides = {}, properties = [], onPropertiesChange, exportData }) {
   useDocumentTitle('Settings')
@@ -78,9 +89,18 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileError, setProfileError] = useState(null)
   const [profileSuccess, setProfileSuccess] = useState(false)
+  const toast = useToast()
   const fileInputRef = useRef(null)
   const isScrollingProgrammatically = useRef(false)
   const scrollTimeoutRef = useRef(null)
+
+  // Household / People state
+  const [invites, setInvites] = useState([])
+  const [inviteEmail, setInviteEmail] = useState('')
+  const [inviteSending, setInviteSending] = useState(false)
+  const [inviteError, setInviteError] = useState(null)
+  const [copied, setCopied] = useState(false)
+  const [regenerating, setRegenerating] = useState(false)
 
   useEffect(() => {
     function handleScroll() {
@@ -115,6 +135,106 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
       .then(data => { if (data) { setOrg(data); setOrgName(data.name || '') } })
       .catch(err => console.warn('Failed to fetch org details:', err.message))
   }, [user?.orgId])
+
+  // Fetch pending invites (owner only)
+  useEffect(() => {
+    if (user?.orgRole !== 'owner' || !user?.orgId) return
+    fetch(`${API_BASE}/api/org/invites`, { headers: authHeaders() })
+      .then(async r => r.ok ? safeJson(r) : null)
+      .then(data => { if (data) setInvites(data.invites || []) })
+      .catch(() => {})
+  }, [user?.orgRole, user?.orgId])
+
+  function fetchInvites() {
+    if (user?.orgRole !== 'owner') return
+    fetch(`${API_BASE}/api/org/invites`, { headers: authHeaders() })
+      .then(async r => r.ok ? safeJson(r) : null)
+      .then(data => { if (data) setInvites(data.invites || []) })
+      .catch(() => {})
+  }
+
+  function handleCopyCode() {
+    if (org?.joinCode) {
+      navigator.clipboard.writeText(org.joinCode)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+      toast.success('Copied!', 'Join code copied to clipboard.')
+    }
+  }
+
+  async function handleRegenerateCode() {
+    setRegenerating(true)
+    try {
+      const res = await fetch(`${API_BASE}/api/org/regenerate-code`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      })
+      if (!res.ok) {
+        const errData = await safeJson(res).catch(() => ({}))
+        throw new Error(errData.error || 'Failed to regenerate code')
+      }
+      const data = await safeJson(res)
+      setOrg(prev => ({ ...prev, joinCode: data.joinCode }))
+    } catch (e) {
+      toast.error('Error', e.message)
+    }
+    setRegenerating(false)
+  }
+
+  async function handleSendInvite(e) {
+    e.preventDefault()
+    setInviteError(null)
+    const emailErr = validateEmail(inviteEmail)
+    if (emailErr) { setInviteError(emailErr); return }
+    setInviteSending(true)
+    try {
+      const res = await fetch(`${API_BASE}/api/org/invites`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ email: inviteEmail.trim() }),
+      })
+      const data = await safeJson(res)
+      if (!res.ok) throw new Error(data.error || 'Failed to send invite')
+      setInviteEmail('')
+      toast.success('Invite sent!', `Invitation sent to ${inviteEmail.trim()}`)
+      fetchInvites()
+    } catch (e) {
+      setInviteError(e.message)
+    }
+    setInviteSending(false)
+  }
+
+  async function handleRemoveMember(userId) {
+    try {
+      const res = await fetch(`${API_BASE}/api/org/members/${encodeURIComponent(userId)}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      })
+      const data = await safeJson(res)
+      if (!res.ok) throw new Error(data.error || 'Failed to remove member')
+      setOrg(prev => ({ ...prev, members: prev.members.filter(m => m.userId !== userId) }))
+      toast.success('Removed', 'Member has been removed from the household.')
+    } catch (e) {
+      toast.error('Error', e.message)
+    }
+  }
+
+  async function handleRevokeInvite(inviteId) {
+    try {
+      const res = await fetch(`${API_BASE}/api/org/invites/${inviteId}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      })
+      if (!res.ok) {
+        const data = await safeJson(res)
+        throw new Error(data.error || 'Failed to revoke')
+      }
+      setInvites(prev => prev.filter(inv => inv.inviteId !== inviteId))
+      toast.success('Revoked', 'Invite has been revoked.')
+    } catch (e) {
+      toast.error('Error', e.message)
+    }
+  }
 
   async function handleFileChange(e) {
     const file = e.target.files?.[0]
@@ -185,6 +305,8 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
 
   const initials = firstName ? firstName[0].toUpperCase() : user?.email ? user.email[0].toUpperCase() : '?'
   const ringColor = PROFILE_COLORS[selectedColor]
+  const isOwner = user?.orgRole === 'owner'
+  const pendingInvites = invites.filter(inv => inv.status === 'pending' && !inv.expired)
 
   const sectionRefs = {}
 
@@ -195,46 +317,55 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
           {/* Sidebar nav */}
           <nav className="lg:w-56 flex-shrink-0">
             <div className="lg:sticky lg:top-16">
-              <ul className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-x-visible pb-2 lg:pb-0">
-                {(() => {
-                  const filtered = NAV_ITEMS.filter(item => (item.id !== 'jobs' || onJobsChange) && (item.id !== 'properties' || onPropertiesChange) && (item.id !== 'people' || user?.orgId))
-                  let lastGroup = null
-                  return filtered.map(item => {
-                    const Icon = item.icon
-                    const isActive = activeSection === item.id
-                    const showGroupLabel = item.group !== lastGroup
-                    lastGroup = item.group
-                    return (
-                      <li key={item.id}>
-                        {showGroupLabel && (
-                          <div className="hidden lg:block text-[10px] font-semibold uppercase tracking-wider px-3 pt-4 pb-1" style={{ color: 'var(--text-muted)' }}>
-                            {item.group}
-                          </div>
-                        )}
-                        <button
-                          onClick={() => {
-                            setActiveSection(item.id)
-                            isScrollingProgrammatically.current = true
-                            document.getElementById(`section-${item.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                            clearTimeout(scrollTimeoutRef.current)
-                            scrollTimeoutRef.current = setTimeout(() => {
-                              isScrollingProgrammatically.current = false
-                            }, 1000)
-                          }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap"
-                          style={isActive
-                            ? { background: 'var(--bg-card)', color: 'var(--text-primary)', boxShadow: '0 1px 2px 0 rgba(0,0,0,0.05)', borderLeft: '2px solid var(--accent-blue, #3b82f6)' }
-                            : { color: 'var(--text-muted)', borderLeft: '2px solid transparent' }
-                          }
-                        >
-                          <Icon className="w-4 h-4 flex-shrink-0" />
-                          {item.label}
-                        </button>
-                      </li>
-                    )
-                  })
-                })()}
-              </ul>
+              <div className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-x-visible pb-2 lg:pb-0">
+                {NAV_GROUPS.map(group => {
+                  const visibleItems = group.items.filter(item =>
+                    (item.id !== 'jobs' || onJobsChange) &&
+                    (item.id !== 'properties' || onPropertiesChange) &&
+                    (item.id !== 'people' || user?.orgId)
+                  )
+                  if (visibleItems.length === 0) return null
+                  return (
+                    <div key={group.label}>
+                      <div
+                        className="hidden lg:block text-[10px] font-semibold uppercase tracking-wider px-3 pt-4 pb-1.5"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        {group.label}
+                      </div>
+                      <ul className="flex lg:flex-col gap-1">
+                        {visibleItems.map(item => {
+                          const Icon = item.icon
+                          const isActive = activeSection === item.id
+                          return (
+                            <li key={item.id}>
+                              <button
+                                onClick={() => {
+                                  setActiveSection(item.id)
+                                  isScrollingProgrammatically.current = true
+                                  document.getElementById(`section-${item.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                                  clearTimeout(scrollTimeoutRef.current)
+                                  scrollTimeoutRef.current = setTimeout(() => {
+                                    isScrollingProgrammatically.current = false
+                                  }, 1000)
+                                }}
+                                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap"
+                                style={isActive
+                                  ? { background: 'var(--bg-card)', color: 'var(--text-primary)', boxShadow: '0 1px 2px 0 rgba(0,0,0,0.05)', borderLeft: '2px solid var(--accent-blue, #3b82f6)' }
+                                  : { color: 'var(--text-muted)', borderLeft: '2px solid transparent' }
+                                }
+                              >
+                                <Icon className="w-4 h-4 flex-shrink-0" />
+                                {item.label}
+                              </button>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </div>
+                  )
+                })}
+              </div>
             </div>
           </nav>
 
@@ -700,66 +831,172 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
               </section>
             )}
 
-            {/* ── People ── */}
-            {user?.orgId && (
+            {/* ── People (Household) ── */}
+            {user?.orgId && org && (
               <section id="section-people">
                 <h2 className="text-xl font-semibold pt-2 pb-2 mb-6" style={{ color: 'var(--text-primary)', borderBottom: '1px solid var(--border-subtle, #d1d5db)' }}>
-                  People {org?.members?.length ? `(${org.members.length})` : ''}
+                  People ({org.members?.length || 0})
                 </h2>
-                {!org ? (
-                  <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Loading members...</p>
-                ) : (
+
+                <div className="space-y-6">
+                  {/* Members list */}
                   <div className="space-y-2">
-                    {(org.members || []).map(m => {
-                      const initials = m.firstName ? m.firstName[0].toUpperCase() : (m.email || m.userId).charAt(0).toUpperCase()
-                      const color = PROFILE_COLORS[m.profileColor] || PROFILE_COLORS.blue
-                      const displayName = [m.firstName, m.lastName].filter(Boolean).join(' ') || m.email || m.userId
-                      return (
+                    {(org.members || []).map(m => (
+                      <div
+                        key={m.userId}
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-lg"
+                        style={{ background: 'var(--bg-input)' }}
+                      >
                         <div
-                          key={m.userId}
-                          className="flex items-center gap-3 px-4 py-3 rounded-xl border"
-                          style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
+                          style={{ background: m.role === 'owner' ? 'var(--accent-blue)' : 'var(--accent-purple, #8b5cf6)' }}
                         >
-                          <div
-                            className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 overflow-hidden"
-                            style={{ border: `2px solid ${color}`, background: color + '22' }}
-                          >
-                            {m.avatarDataUrl ? (
-                              <img src={m.avatarDataUrl} alt="" className="w-full h-full object-cover rounded-full" />
-                            ) : (
-                              <span style={{ color }}>{initials}</span>
-                            )}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
-                              {displayName}
-                              {m.userId === user?.userId && (
-                                <span className="text-xs ml-1.5" style={{ color: 'var(--text-muted)' }}>(you)</span>
-                              )}
-                            </div>
-                            {(m.firstName || m.lastName) && m.email && (
-                              <div className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>{m.email}</div>
-                            )}
-                          </div>
-                          <span
-                            className="text-[10px] uppercase tracking-wide font-semibold px-2 py-0.5 rounded-full"
-                            style={{
-                              background: m.role === 'owner' ? 'rgba(59,130,246,0.1)' : 'rgba(139,92,246,0.1)',
-                              color: m.role === 'owner' ? 'var(--accent-blue)' : 'var(--accent-purple, #8b5cf6)',
-                            }}
-                          >
-                            {m.role}
-                          </span>
+                          {(m.email || m.userId).charAt(0).toUpperCase()}
                         </div>
-                      )
-                    })}
-                    {org.members?.length === 0 && (
-                      <p className="text-sm py-4 text-center" style={{ color: 'var(--text-muted)' }}>
-                        No members yet. Invite people from the Household Settings.
-                      </p>
-                    )}
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm truncate" style={{ color: 'var(--text-primary)' }}>
+                            {m.email || m.userId}
+                            {m.userId === user?.userId && (
+                              <span className="text-xs ml-1.5" style={{ color: 'var(--text-muted)' }}>(you)</span>
+                            )}
+                          </div>
+                        </div>
+                        <span
+                          className="text-[10px] uppercase tracking-wide font-semibold px-2 py-0.5 rounded"
+                          style={{
+                            background: m.role === 'owner' ? 'rgba(59,130,246,0.1)' : 'rgba(139,92,246,0.1)',
+                            color: m.role === 'owner' ? 'var(--accent-blue)' : 'var(--accent-purple, #8b5cf6)',
+                          }}
+                        >
+                          {m.role}
+                        </span>
+                        {isOwner && m.userId !== user?.userId && m.role !== 'owner' && (
+                          <button
+                            onClick={() => handleRemoveMember(m.userId)}
+                            className="text-[10px] uppercase tracking-wide font-medium px-1.5 py-0.5 rounded hover:opacity-80"
+                            style={{ background: 'rgba(248,113,113,0.1)', color: 'var(--accent-red)' }}
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                )}
+
+                  {/* Join Code (owner only) */}
+                  {isOwner && org.joinCode && (
+                    <div>
+                      <div className="text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                        Join Code
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <code
+                          className="text-lg font-mono tracking-[0.3em] px-3 py-1.5 rounded-lg border"
+                          style={{ background: 'var(--bg-input)', borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
+                        >
+                          {org.joinCode}
+                        </code>
+                        <button
+                          onClick={handleCopyCode}
+                          className="text-xs px-2.5 py-1.5 rounded-lg border transition-colors"
+                          style={{ borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
+                        >
+                          {copied ? 'Copied!' : 'Copy'}
+                        </button>
+                        <button
+                          onClick={handleRegenerateCode}
+                          disabled={regenerating}
+                          className="text-xs px-2.5 py-1.5 rounded-lg border transition-colors"
+                          style={{ borderColor: 'var(--border-default)', color: 'var(--text-muted)', opacity: regenerating ? 0.5 : 1 }}
+                        >
+                          {regenerating ? '...' : 'Regenerate'}
+                        </button>
+                      </div>
+                      <p className="text-xs mt-1.5" style={{ color: 'var(--text-muted)' }}>
+                        Share this code with household members so they can join
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Invite Members (owner only) */}
+                  {isOwner && (
+                    <div>
+                      <div className="text-xs font-medium uppercase tracking-wide mb-2" style={{ color: 'var(--text-muted)' }}>
+                        Invite Members
+                      </div>
+                      <form onSubmit={handleSendInvite} className="flex gap-2 mb-3">
+                        <input
+                          type="email"
+                          value={inviteEmail}
+                          onChange={e => setInviteEmail(e.target.value)}
+                          placeholder="Enter email address"
+                          required
+                          className="flex-1 rounded-lg border px-3 py-2 text-sm outline-none"
+                          style={{ background: 'var(--bg-input)', borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
+                        />
+                        <button
+                          type="submit"
+                          disabled={inviteSending}
+                          className="px-3 py-2 text-xs rounded-lg font-medium whitespace-nowrap"
+                          style={{ background: 'var(--accent-blue)', color: '#fff', opacity: inviteSending ? 0.6 : 1 }}
+                        >
+                          {inviteSending ? 'Sending...' : 'Send Invite'}
+                        </button>
+                      </form>
+
+                      {inviteError && (
+                        <p className="text-xs rounded-lg px-3 py-2 mb-3"
+                          style={{ background: 'rgba(248,113,113,0.1)', color: 'var(--accent-red)', border: '1px solid rgba(248,113,113,0.2)' }}
+                        >
+                          {inviteError}
+                        </p>
+                      )}
+
+                      <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>
+                        Invited users will receive an email with a link to sign up. They must set up phone-based 2FA during registration.
+                      </p>
+
+                      {/* Pending Invites */}
+                      {pendingInvites.length > 0 && (
+                        <div className="space-y-2">
+                          <div className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
+                            Pending Invites ({pendingInvites.length})
+                          </div>
+                          {pendingInvites.map(inv => (
+                            <div
+                              key={inv.inviteId}
+                              className="flex items-center gap-3 px-3 py-2 rounded-lg"
+                              style={{ background: 'var(--bg-input)' }}
+                            >
+                              <div
+                                className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
+                                style={{ background: 'var(--accent-amber, #f59e0b)' }}
+                              >
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                                  <polyline points="22,6 12,13 2,6" />
+                                </svg>
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="text-sm truncate" style={{ color: 'var(--text-primary)' }}>{inv.email}</div>
+                                <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                                  Expires {new Date(inv.expiresAt).toLocaleDateString()}
+                                </div>
+                              </div>
+                              <button
+                                onClick={() => handleRevokeInvite(inv.inviteId)}
+                                className="text-[10px] uppercase tracking-wide font-medium px-1.5 py-0.5 rounded hover:opacity-80"
+                                style={{ background: 'rgba(248,113,113,0.1)', color: 'var(--accent-red)' }}
+                              >
+                                Revoke
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </section>
             )}
 
