@@ -39,7 +39,8 @@ import AcceptInvite from './components/auth/AcceptInvite'
 const SuperAdminPage = lazy(() => import('./pages/SuperAdminPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 import ImpersonationBanner from './components/admin/ImpersonationBanner'
-import OfflineBanner from './components/layout/OfflineBanner'
+import OfflineBanner from './components/connectivity/OfflineBanner'
+import { useOnlineStatus } from './hooks/useOnlineStatus'
 import OrgSettings from './components/org/OrgSettings'
 import ProfileMenu from './components/profile/ProfileMenu'
 import { NotificationsProvider } from './context/NotificationsContext'
@@ -167,7 +168,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
   const [globalSelectedCardId, setGlobalSelectedCardId] = useState(null)
   const [globalSidebarCollapsed, setGlobalSidebarCollapsed] = useState(false)
   const [cmdkOpen, setCmdkOpen] = useState(false)
-  const { isOnline, wasOffline } = useOnlineStatus()
+  const { online, wasOffline } = useOnlineStatus()
 
   // Cmd+K / Ctrl+K to open command palette
   useEffect(() => {
@@ -187,7 +188,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
   return (
     <>
     {impersonating && <ImpersonationBanner user={user} onStop={stopImpersonating} />}
-    <OfflineBanner isOnline={isOnline} wasOffline={wasOffline} />
+    <OfflineBanner online={online} wasOffline={wasOffline} />
     <ToastProvider>
     <NotificationsProvider
       burndown={fd.current}

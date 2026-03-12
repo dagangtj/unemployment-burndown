@@ -1,7 +1,25 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 
+/**
+ * Tracks browser online/offline status via navigator.onLine and window events.
+ * Returns { online, wasOffline } where wasOffline briefly stays true after
+ * reconnecting so the UI can show a "back online" message.
+ */
 export function useOnlineStatus() {
-  const [isOnline, setIsOnline] = useState(navigator.onLine)
+  const [online, setOnline] = useState(navigator.onLine)
+  const [wasOffline, setWasOffline] = useState(false)
+
+  const goOnline = useCallback(() => {
+    setOnline(true)
+    setWasOffline(true)
+    // Clear "back online" indicator after 3 seconds
+    setTimeout(() => setWasOffline(false), 3000)
+  }, [])
+
+  const goOffline = useCallback(() => {
+    setOnline(false)
+    setWasOffline(false)
+  }, [])
 
   useEffect(() => {
     const goOnline = () => setIsOnline(true)
@@ -16,5 +34,5 @@ export function useOnlineStatus() {
     }
   }, [])
 
-  return isOnline
+  return { online, wasOffline }
 }

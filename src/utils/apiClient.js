@@ -103,6 +103,10 @@ export function refreshTokenSingleton() {
  * @returns {Promise<any>} Parsed JSON response body
  */
 export async function apiFetch(path, options = {}) {
+  if (!navigator.onLine) {
+    throw new Error('You are offline. Please check your internet connection.')
+  }
+
   const url = `${API_BASE}${path}`
   const token = getToken()
   const headers = {
