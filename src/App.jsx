@@ -317,7 +317,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
         loading={fd.statementsLoading}
         error={fd.statementsError}
         accountCustomizations={fd.accountCustomizations}
-        onAccountCustomizationsChange={fd.setAccountCustomizations}
+        onAccountCustomizationsChange={fd.onAccountCustomizationsChange}
         collapsed={globalSidebarCollapsed}
         onCollapsedChange={setGlobalSidebarCollapsed}
         snapTrade={fd.tierGatedSnapTrade}
@@ -468,7 +468,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
             onTransactionOverride={fd.handleTransactionOverride}
             jobs={fd.jobs}
             accountCustomizations={fd.accountCustomizations}
-            onAccountCustomizationsChange={fd.setAccountCustomizations}
+            onAccountCustomizationsChange={fd.onAccountCustomizationsChange}
             membersByUserId={fd.membersByUserId}
             selectedCardId={globalSelectedCardId}
             onSelectCard={setGlobalSelectedCardId}
