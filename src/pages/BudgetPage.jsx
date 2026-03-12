@@ -7,6 +7,8 @@ import {
 } from 'recharts'
 import { formatCurrency, formatAxisValue } from '../utils/formatters'
 import { useBudget } from '../hooks/useBudget'
+import { useBudgetStreak } from '../hooks/useBudgetStreak'
+import BudgetStreakBanner from '../components/budget/BudgetStreakBanner'
 import { STATEMENT_CATEGORIES } from '../constants/categories'
 import SectionCard from '../components/layout/SectionCard'
 import CurrencyInput from '../components/finances/CurrencyInput'
@@ -604,6 +606,8 @@ export default function BudgetPage({
   totalSavings,
   currentNetBurn,
   totalRunwayMonths,
+  budgetStreak = {},
+  onBudgetStreakChange,
 }) {
   useDocumentTitle('Budget')
   const [selectedMonth, setSelectedMonth] = useState(null)
@@ -617,6 +621,16 @@ export default function BudgetPage({
     alerts,
     trendData,
   } = useBudget(categoryBudgets, allTransactions, transactionOverrides, selectedMonth)
+
+  const streak = useBudgetStreak(trendData, budgetStreak.acknowledgedMilestones)
+
+  function handleAcknowledgeMilestones(newOnes) {
+    if (!onBudgetStreakChange) return
+    onBudgetStreakChange(prev => ({
+      ...prev,
+      acknowledgedMilestones: [...new Set([...(prev.acknowledgedMilestones || []), ...newOnes])],
+    }))
+  }
 
   const [tab, setTab] = useState('dashboard')
   const hasBudgets = Object.keys(categoryBudgets).length > 0
@@ -702,6 +716,17 @@ export default function BudgetPage({
           ) : (
             <>
               <SummaryCards summary={summary} variance={variance} />
+
+              {/* Budget hot streak */}
+              {trendData.length > 0 && (
+                <BudgetStreakBanner
+                  currentStreak={streak.currentStreak}
+                  bestStreak={streak.bestStreak}
+                  milestones={streak.milestones}
+                  newMilestones={streak.newMilestones}
+                  onAcknowledgeMilestones={handleAcknowledgeMilestones}
+                />
+              )}
 
               {/* Variance alerts */}
               {alerts.length > 0 && <VarianceAlerts alerts={alerts} />}

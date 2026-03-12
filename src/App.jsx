@@ -568,6 +568,8 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
               totalSavings={fd.totalSavings}
               currentNetBurn={fd.current.effectiveMonthlyBurn ?? fd.current.currentNetBurn}
               totalRunwayMonths={fd.current.totalRunwayMonths}
+              budgetStreak={fd.budgetStreak}
+              onBudgetStreakChange={fd.onBudgetStreakChange}
             />
           </ErrorBoundary>
           </ProtectedRoute>

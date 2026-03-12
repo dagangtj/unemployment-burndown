@@ -2,6 +2,9 @@ import { memo } from 'react'
 import { useFinancialData } from '../../context/FinancialDataContext'
 import { formatCurrency } from '../../utils/formatters'
 import { HAS_API } from '../../utils/env.js'
+import { useBudget } from '../../hooks/useBudget'
+import { useBudgetStreak } from '../../hooks/useBudgetStreak'
+import { Flame } from 'lucide-react'
 
 // Panel component imports
 import RunwayBanner from './RunwayBanner'
@@ -340,6 +343,29 @@ const BudgetSummary = memo(function BudgetSummary() {
   )
 })
 
+const BudgetStreakWidget = memo(function BudgetStreakWidget() {
+  const fd = useFinancialData()
+  const { trendData } = useBudget(fd.categoryBudgets, fd.effectiveTransactions, fd.transactionOverrides)
+  const { currentStreak, bestStreak } = useBudgetStreak(trendData, fd.budgetStreak?.acknowledgedMilestones || [])
+  const isActive = currentStreak > 0
+  const color = isActive ? 'var(--accent-emerald)' : 'var(--text-muted)'
+
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center gap-2">
+        <Flame size={18} strokeWidth={1.75} style={{ color }} />
+        <span className="text-lg font-bold tabular-nums" style={{ color }}>{currentStreak}</span>
+        <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+          {currentStreak === 1 ? 'month' : 'months'} on budget
+        </span>
+      </div>
+      {bestStreak > currentStreak && (
+        <MetricRow label="Best streak" value={`${bestStreak} months`} />
+      )}
+    </div>
+  )
+})
+
 // ---------------------------------------------------------------------------
 // Adapter map — keyed by widget registry ID
 // ---------------------------------------------------------------------------
@@ -372,4 +398,5 @@ export const WIDGET_ADAPTERS = {
   goals: GoalsSummary,
   analysis: AnalysisSummary,
   budget: BudgetSummary,
+  budgetStreak: BudgetStreakWidget,
 }

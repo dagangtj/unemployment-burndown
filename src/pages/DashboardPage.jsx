@@ -10,7 +10,7 @@ import {
   Home, CreditCard, Briefcase, PiggyBank, Target, BarChart3,
   ClipboardList, DollarSign, TrendingUp, Shield, Wallet,
   Heart, Zap, ShoppingCart, Receipt, Building, Wrench,
-  Landmark, LineChart,
+  Landmark, LineChart, Flame,
 } from 'lucide-react'
 
 // Registry of all pinnable widgets — each maps to a real section in the app
@@ -44,6 +44,7 @@ const WIDGET_REGISTRY = [
   { id: 'goals',             label: 'Goals',                  page: 'Goals',         path: '/goals',         anchor: '',                      icon: Target,       category: 'Goals',        size: 'standard' },
   { id: 'analysis',          label: 'Analysis',               page: 'Analysis',      path: '/analysis',      anchor: '',                      icon: BarChart3,    category: 'Analysis',     size: 'standard' },
   { id: 'budget',            label: 'Budget',                 page: 'Budget',        path: '/budget',        anchor: '',                      icon: ClipboardList, category: 'Budget',      size: 'standard' },
+  { id: 'budgetStreak',      label: 'Budget Streak',          page: 'Budget',        path: '/budget',        anchor: '',                      icon: Flame,         category: 'Budget',      size: 'standard' },
 ]
 
 const CATEGORIES = [...new Set(WIDGET_REGISTRY.map(w => w.category))]
