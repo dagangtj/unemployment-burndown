@@ -47,8 +47,6 @@ const NAV_ITEMS = [
   { id: 'data', label: 'Data', icon: Download, group: 'HOUSEHOLD' },
 ]
 
-// Flat list for scroll-spy logic
-const NAV_ITEMS = NAV_GROUPS.flatMap(g => g.items)
 
 export default function UserProfilePage({ user: userProp, updateProfile, jobs = [], onJobsChange, people = [], allTransactions = [], transactionOverrides = {}, properties = [], onPropertiesChange, exportData }) {
   useDocumentTitle('Settings')
