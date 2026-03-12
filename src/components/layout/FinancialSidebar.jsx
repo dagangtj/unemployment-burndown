@@ -312,7 +312,6 @@ export default function FinancialSidebar({
   jobs = [],
   people = [],
   filterPersonId = null,
-  advertisingRevenue = { costs: [], revenue: [] },
 }) {
   // Apply person filter to all data arrays
   const pf = filterPersonId
@@ -348,15 +347,9 @@ export default function FinancialSidebar({
 
   const fMonthlyBenefits = showBenefits ? monthlyBenefits : 0
 
-  // Advertising items (filter by person if active)
-  const adCosts = (advertisingRevenue?.costs ?? []).filter(c => !pf || matchesPersonFilter(c.assignedTo, pf))
-  const adRevenue = (advertisingRevenue?.revenue ?? []).filter(r => !pf || matchesPersonFilter(r.assignedTo, pf))
-  const totalAdCosts = adCosts.reduce((s, c) => s + (Number(c.monthlyAmount) || 0), 0)
-  const totalAdRevenue = adRevenue.reduce((s, r) => s + (Number(r.monthlyAmount) || 0), 0)
-
   // Filtered net burn
-  const fTotalExpenses = totalExpensesOnly + totalSubsCost + totalCCPayments + fMonthlyInvestments + totalAdCosts
-  const fTotalIncome = fMonthlyBenefits + totalMonthlyIncome + totalAdRevenue
+  const fTotalExpenses = totalExpensesOnly + totalSubsCost + totalCCPayments + fMonthlyInvestments
+  const fTotalIncome = fMonthlyBenefits + totalMonthlyIncome
   const fNetBurn = pf ? (fTotalExpenses - fTotalIncome) : currentNetBurn
 
   // Use unfiltered values when no filter is active

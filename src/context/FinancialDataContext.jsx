@@ -81,7 +81,7 @@ export function FinancialDataProvider({ user, children }) {
   const [properties, setProperties] = useState(DEFAULTS.properties)
   const [homeImprovements, setHomeImprovements] = useState(DEFAULTS.homeImprovements)
   const [goals, setGoals] = useState(DEFAULTS.goals)
-  const [advertisingRevenue, setAdvertisingRevenue] = useState(DEFAULTS.advertisingRevenue)
+
   const [comments, setComments] = useState({})
   const [filterPersonId, setFilterPersonId] = useState(null)
   const [notificationPreferences, setNotificationPreferences] = useState(DEFAULTS.notificationPreferences)
@@ -137,7 +137,7 @@ export function FinancialDataProvider({ user, children }) {
     properties:         [properties, setProperties],
     homeImprovements:   [homeImprovements, setHomeImprovements],
     goals:              [goals, setGoals],
-    advertisingRevenue: [advertisingRevenue, setAdvertisingRevenue],
+
   }
 
   const { tracked, dirtySections, hasDirtyChanges, setHasDirtyChanges } = useTrackedState(stateMap, addEntry)
@@ -167,7 +167,7 @@ export function FinancialDataProvider({ user, children }) {
   const onPropertiesChange = tracked.properties
   const onHomeImprovementsChange = tracked.homeImprovements
   const onGoalsChange = tracked.goals
-  const onAdvertisingRevenueChange = tracked.advertisingRevenue
+
   const onHealthInsuranceChange = tracked.healthInsurance
 
   function onCategoryBudgetsChange(updater) {
@@ -207,7 +207,7 @@ export function FinancialDataProvider({ user, children }) {
   // Snapshot build / apply
   // ---------------------------------------------------------------------------
   function buildSnapshot() {
-    return { furloughDate, people, savingsAccounts, unemployment, expenses, whatIf, oneTimeExpenses, oneTimePurchases, oneTimeIncome, monthlyIncome, healthInsurance, severance, jobs, assets, investments, child1Investments, child2Investments, subscriptions, creditCards, jobScenarios, retirement, properties, homeImprovements, goals, advertisingRevenue, transactionLinks, transactionOverrides, accountCustomizations, categoryBudgets, plaidSnapshotMeta: (plaid?.linkedItems || []).map(i => ({ itemId: i.itemId, institutionName: i.institutionName, accountCount: i.accounts?.length || 0, lastSync: i.lastSync })) }
+    return { furloughDate, people, savingsAccounts, unemployment, expenses, whatIf, oneTimeExpenses, oneTimePurchases, oneTimeIncome, monthlyIncome, healthInsurance, severance, jobs, assets, investments, child1Investments, child2Investments, subscriptions, creditCards, jobScenarios, retirement, properties, homeImprovements, goals, transactionLinks, transactionOverrides, accountCustomizations, categoryBudgets, plaidSnapshotMeta: (plaid?.linkedItems || []).map(i => ({ itemId: i.itemId, institutionName: i.institutionName, accountCount: i.accounts?.length || 0, lastSync: i.lastSync })) }
   }
 
   function applySnapshot(snapshot) {
@@ -236,7 +236,7 @@ export function FinancialDataProvider({ user, children }) {
     if (snapshot.properties) setProperties(snapshot.properties)
     if (snapshot.homeImprovements) setHomeImprovements(snapshot.homeImprovements)
     if (snapshot.goals) setGoals(snapshot.goals)
-    if (snapshot.advertisingRevenue) setAdvertisingRevenue(snapshot.advertisingRevenue)
+
     if (snapshot.transactionLinks) setTransactionLinks(snapshot.transactionLinks)
     if (snapshot.transactionOverrides) setTransactionOverrides(snapshot.transactionOverrides)
     if (snapshot.accountCustomizations) setAccountCustomizations(snapshot.accountCustomizations)
@@ -381,7 +381,7 @@ export function FinancialDataProvider({ user, children }) {
       dirtySections.current.clear()
     }, 3000)
     return () => clearTimeout(autoSaveTimer.current)
-  }, [furloughDate, people, savingsAccounts, unemployment, expenses, whatIf, oneTimeExpenses, oneTimePurchases, oneTimeIncome, monthlyIncome, healthInsurance, severance, jobs, assets, investments, child1Investments, child2Investments, subscriptions, creditCards, jobScenarios, retirement, properties, homeImprovements, goals, advertisingRevenue, templates, comments, transactionLinks, transactionOverrides, accountCustomizations, notificationPreferences, categoryBudgets]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [furloughDate, people, savingsAccounts, unemployment, expenses, whatIf, oneTimeExpenses, oneTimePurchases, oneTimeIncome, monthlyIncome, healthInsurance, severance, jobs, assets, investments, child1Investments, child2Investments, subscriptions, creditCards, jobScenarios, retirement, properties, homeImprovements, goals, templates, comments, transactionLinks, transactionOverrides, accountCustomizations, notificationPreferences, categoryBudgets]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------------------------------------------------------------------------
   // Template handlers
@@ -442,11 +442,8 @@ export function FinancialDataProvider({ user, children }) {
 
   const allInvestments = [...investments, ...child1Investments, ...child2Investments]
 
-  const adCostsAsExpenses = (advertisingRevenue?.costs ?? [])
-    .filter(c => c.monthlyAmount)
-    .map(c => ({ id: `adcost_${c.id}`, category: c.description || 'Ad Cost', monthlyAmount: c.monthlyAmount, essential: false, assignedTo: c.assignedTo }))
-  const expensesForBurndown = [...expensesWithSubs, ...adCostsAsExpenses]
-  const monthlyIncomeForBurndown = [...monthlyIncome, ...(advertisingRevenue?.revenue ?? [])]
+  const expensesForBurndown = expensesWithSubs
+  const monthlyIncomeForBurndown = monthlyIncome
 
   // ---------------------------------------------------------------------------
   // Burndown calculations
@@ -517,7 +514,7 @@ export function FinancialDataProvider({ user, children }) {
     oneTimeExpenses, oneTimePurchases, assets, investments, child1Investments,
     child2Investments, subscriptions, creditCards, oneTimeIncome, monthlyIncome,
     healthInsurance, severance, jobs, jobScenarios, retirement, properties, homeImprovements, goals,
-    advertisingRevenue, comments, filterPersonId, notificationPreferences,
+    comments, filterPersonId, notificationPreferences,
     transactionLinks, transactionOverrides, accountCustomizations, categoryBudgets,
 
     // Raw setters (for cases that bypass tracking, e.g. sync)
@@ -531,7 +528,7 @@ export function FinancialDataProvider({ user, children }) {
     onInvestmentsChange, onChild1InvestmentsChange, onChild2InvestmentsChange,
     onSubsChange, onCreditCardsChange, onJobScenariosChange, onRetirementChange,
     onPropertiesChange, onHomeImprovementsChange, onGoalsChange,
-    onAdvertisingRevenueChange, onHealthInsuranceChange, onSeveranceChange, onCategoryBudgetsChange,
+    onHealthInsuranceChange, onSeveranceChange, onCategoryBudgetsChange,
 
     // Transaction link handlers
     txnToOverviewMap, handleLinkTransaction, handleUnlinkTransaction, handleTransactionOverride,

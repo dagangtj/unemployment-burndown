@@ -1901,6 +1901,314 @@ function TechStackWikiPanel() {
 }
 
 // ---------------------------------------------------------------------------
+// Product Viability — advertising spend vs hosting costs vs revenue
+// ---------------------------------------------------------------------------
+
+function ProductViabilityPanel() {
+  const [userCount, setUserCount] = useState(10)
+  const [adCosts, setAdCosts] = useState([])
+  const [revenueSources, setRevenueSources] = useState([])
+
+  // Calculate per-user hosting cost from the AWS cost model using "current" profile
+  const hostingCostPerUser = useMemo(() => {
+    const profile = USAGE_PROFILES.current
+    if (!profile) return 0
+    let total = 0
+    AWS_SERVICES.forEach(service => {
+      const usageMap = {
+        users: profile.users,
+        buildMinutes: profile.buildMinutes,
+        storageGB: service.id === 's3' ? profile.s3StorageGB : profile.storageGB,
+        bandwidthGB: profile.bandwidthGB,
+        backendInvocations: profile.backendInvocations,
+        parserInvocations: profile.parserInvocations,
+        apiRequests: profile.apiRequests,
+        readUnits: profile.readUnits,
+        writeUnits: profile.writeUnits,
+        putRequests: profile.putRequests,
+        getRequests: profile.getRequests,
+        inboundEmails: profile.inboundEmails,
+        plaidCalls: profile.plaidCalls,
+        snaptradeUsers: profile.snaptradeUsers,
+      }
+      total += service.estimateMonthly(usageMap)
+    })
+    return total / (profile.users || 1)
+  }, [])
+
+  const totalHostingCost = hostingCostPerUser * userCount
+  const totalAdSpend = adCosts.reduce((s, c) => s + (Number(c.amount) || 0), 0)
+  const totalRevenue = revenueSources.reduce((s, r) => s + (Number(r.amount) || 0), 0)
+  const totalCosts = totalHostingCost + totalAdSpend
+  const netMonthly = totalRevenue - totalCosts
+  const costPerAcquisition = userCount > 0 && totalAdSpend > 0 ? totalAdSpend / userCount : 0
+  const revenuePerUser = userCount > 0 ? totalRevenue / userCount : 0
+  const viable = netMonthly >= 0
+
+  function addAdCost() {
+    setAdCosts(prev => [...prev, { id: crypto.randomUUID(), description: '', amount: 0 }])
+  }
+  function updateAdCost(id, field, val) {
+    setAdCosts(prev => prev.map(c => c.id === id ? { ...c, [field]: val } : c))
+  }
+  function removeAdCost(id) {
+    setAdCosts(prev => prev.filter(c => c.id !== id))
+  }
+
+  function addRevenue() {
+    setRevenueSources(prev => [...prev, { id: crypto.randomUUID(), description: '', amount: 0 }])
+  }
+  function updateRevenue(id, field, val) {
+    setRevenueSources(prev => prev.map(r => r.id === id ? { ...r, [field]: val } : r))
+  }
+  function removeRevenue(id) {
+    setRevenueSources(prev => prev.filter(r => r.id !== id))
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* User Count */}
+      <div className="rounded-xl border p-5" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
+        <label className="text-xs font-semibold uppercase tracking-wider block mb-2" style={{ color: 'var(--text-secondary)' }}>
+          Active Users
+        </label>
+        <div className="flex items-center gap-4">
+          <input
+            type="range"
+            min={1}
+            max={1000}
+            value={userCount}
+            onChange={e => setUserCount(Number(e.target.value))}
+            className="flex-1"
+          />
+          <input
+            type="number"
+            min={1}
+            value={userCount}
+            onChange={e => setUserCount(Math.max(1, Number(e.target.value) || 1))}
+            className="w-20 rounded-lg px-3 py-1.5 text-sm text-right font-mono"
+            style={{ background: 'var(--bg-input)', border: '1px solid var(--border-input)', color: 'var(--text-primary)' }}
+          />
+        </div>
+        <p className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)' }}>
+          Hosting cost per user: {formatUSD(hostingCostPerUser)}/mo &middot; Total hosting: {formatUSD(totalHostingCost)}/mo
+        </p>
+      </div>
+
+      {/* Advertising Costs */}
+      <div className="rounded-xl border p-5" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+            Advertising Costs
+          </h3>
+          {totalAdSpend > 0 && (
+            <span className="text-xs font-semibold font-mono" style={{ color: 'var(--accent-red)' }}>
+              -{formatUSD(totalAdSpend)}/mo
+            </span>
+          )}
+        </div>
+        {adCosts.length === 0 ? (
+          <p className="text-sm text-center py-3" style={{ color: 'var(--text-muted)' }}>
+            No advertising costs. Add spend on Google Ads, Facebook Ads, sponsored content, etc.
+          </p>
+        ) : (
+          <div className="space-y-2 mb-3">
+            {adCosts.map(item => (
+              <div key={item.id} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={item.description}
+                  onChange={e => updateAdCost(item.id, 'description', e.target.value)}
+                  className="flex-1 min-w-0 rounded-lg px-3 py-2 text-sm"
+                  style={{ background: 'var(--bg-input)', border: '1px solid var(--border-input)', color: 'var(--text-primary)' }}
+                  placeholder="e.g. Google Ads"
+                />
+                <div
+                  className="flex items-center rounded-lg px-2 py-2"
+                  style={{ background: 'var(--bg-input)', border: '1px solid var(--border-input)' }}
+                >
+                  <span className="text-sm mr-1" style={{ color: 'var(--accent-red)' }}>$</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={item.amount || ''}
+                    onChange={e => updateAdCost(item.id, 'amount', Number(e.target.value))}
+                    className="bg-transparent text-sm w-20 outline-none text-right font-mono"
+                    style={{ color: 'var(--text-primary)' }}
+                    placeholder="0.00"
+                  />
+                </div>
+                <button
+                  onClick={() => removeAdCost(item.id)}
+                  className="flex items-center justify-center w-8 h-8 rounded-lg transition-colors"
+                  style={{ color: 'var(--text-muted)' }}
+                  onMouseEnter={e => e.currentTarget.style.color = '#f87171'}
+                  onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
+                >
+                  <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z" clipRule="evenodd" /></svg>
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <button
+          onClick={addAdCost}
+          className="w-full py-2 rounded-lg border border-dashed text-sm transition-colors"
+          style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+          onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent-red)'; e.currentTarget.style.color = 'var(--accent-red)' }}
+          onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border-subtle)'; e.currentTarget.style.color = 'var(--text-muted)' }}
+        >
+          + Add Ad Cost
+        </button>
+      </div>
+
+      {/* Revenue Sources */}
+      <div className="rounded-xl border p-5" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+            Revenue Sources
+          </h3>
+          {totalRevenue > 0 && (
+            <span className="text-xs font-semibold font-mono" style={{ color: 'var(--accent-emerald)' }}>
+              +{formatUSD(totalRevenue)}/mo
+            </span>
+          )}
+        </div>
+        {revenueSources.length === 0 ? (
+          <p className="text-sm text-center py-3" style={{ color: 'var(--text-muted)' }}>
+            No revenue yet. Add income from subscriptions, AdSense, affiliate commissions, sponsorships, etc.
+          </p>
+        ) : (
+          <div className="space-y-2 mb-3">
+            {revenueSources.map(item => (
+              <div key={item.id} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={item.description}
+                  onChange={e => updateRevenue(item.id, 'description', e.target.value)}
+                  className="flex-1 min-w-0 rounded-lg px-3 py-2 text-sm"
+                  style={{ background: 'var(--bg-input)', border: '1px solid var(--border-input)', color: 'var(--text-primary)' }}
+                  placeholder="e.g. Pro Subscriptions"
+                />
+                <div
+                  className="flex items-center rounded-lg px-2 py-2"
+                  style={{ background: 'var(--bg-input)', border: '1px solid var(--border-input)' }}
+                >
+                  <span className="text-sm mr-1" style={{ color: 'var(--accent-emerald)' }}>$</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={item.amount || ''}
+                    onChange={e => updateRevenue(item.id, 'amount', Number(e.target.value))}
+                    className="bg-transparent text-sm w-20 outline-none text-right font-mono"
+                    style={{ color: 'var(--text-primary)' }}
+                    placeholder="0.00"
+                  />
+                </div>
+                <button
+                  onClick={() => removeRevenue(item.id)}
+                  className="flex items-center justify-center w-8 h-8 rounded-lg transition-colors"
+                  style={{ color: 'var(--text-muted)' }}
+                  onMouseEnter={e => e.currentTarget.style.color = '#f87171'}
+                  onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
+                >
+                  <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z" clipRule="evenodd" /></svg>
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <button
+          onClick={addRevenue}
+          className="w-full py-2 rounded-lg border border-dashed text-sm transition-colors"
+          style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+          onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent-emerald)'; e.currentTarget.style.color = 'var(--accent-emerald)' }}
+          onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border-subtle)'; e.currentTarget.style.color = 'var(--text-muted)' }}
+        >
+          + Add Revenue Source
+        </button>
+      </div>
+
+      {/* Viability Summary */}
+      <div className="rounded-xl border p-5" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
+        <h3 className="text-xs font-semibold uppercase tracking-wider mb-4" style={{ color: 'var(--text-secondary)' }}>
+          Viability Analysis
+        </h3>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+          <div className="rounded-lg p-3" style={{ background: 'var(--bg-page)' }}>
+            <div className="text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>Hosting</div>
+            <div className="text-lg font-bold font-mono" style={{ color: 'var(--text-primary)' }}>{formatUSD(totalHostingCost)}</div>
+            <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>/month</div>
+          </div>
+          <div className="rounded-lg p-3" style={{ background: 'var(--bg-page)' }}>
+            <div className="text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>Ad Spend</div>
+            <div className="text-lg font-bold font-mono" style={{ color: totalAdSpend > 0 ? 'var(--accent-red)' : 'var(--text-primary)' }}>{formatUSD(totalAdSpend)}</div>
+            <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>/month</div>
+          </div>
+          <div className="rounded-lg p-3" style={{ background: 'var(--bg-page)' }}>
+            <div className="text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>Revenue</div>
+            <div className="text-lg font-bold font-mono" style={{ color: totalRevenue > 0 ? 'var(--accent-emerald)' : 'var(--text-primary)' }}>{formatUSD(totalRevenue)}</div>
+            <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>/month</div>
+          </div>
+          <div className="rounded-lg p-3" style={{ background: viable ? 'color-mix(in srgb, var(--accent-emerald) 10%, transparent)' : 'color-mix(in srgb, var(--accent-red) 10%, transparent)' }}>
+            <div className="text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>Net</div>
+            <div className="text-lg font-bold font-mono" style={{ color: viable ? 'var(--accent-emerald)' : 'var(--accent-red)' }}>
+              {netMonthly >= 0 ? '+' : ''}{formatUSD(netMonthly)}
+            </div>
+            <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>/month</div>
+          </div>
+        </div>
+
+        {/* Per-user metrics */}
+        <div className="rounded-lg p-4 mb-4" style={{ background: 'var(--bg-page)' }}>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
+            <div>
+              <span style={{ color: 'var(--text-muted)' }}>Cost per user: </span>
+              <span className="font-semibold font-mono" style={{ color: 'var(--text-primary)' }}>{formatUSD(totalCosts / Math.max(userCount, 1))}/mo</span>
+            </div>
+            <div>
+              <span style={{ color: 'var(--text-muted)' }}>Revenue per user: </span>
+              <span className="font-semibold font-mono" style={{ color: revenuePerUser > 0 ? 'var(--accent-emerald)' : 'var(--text-primary)' }}>{formatUSD(revenuePerUser)}/mo</span>
+            </div>
+            {costPerAcquisition > 0 && (
+              <div>
+                <span style={{ color: 'var(--text-muted)' }}>Acquisition cost: </span>
+                <span className="font-semibold font-mono" style={{ color: 'var(--accent-red)' }}>{formatUSD(costPerAcquisition)}/user</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Verdict */}
+        <div
+          className="rounded-lg px-4 py-3 text-sm font-medium"
+          style={{
+            background: viable
+              ? 'color-mix(in srgb, var(--accent-emerald) 10%, transparent)'
+              : 'color-mix(in srgb, var(--accent-red) 10%, transparent)',
+            color: viable ? 'var(--accent-emerald)' : 'var(--accent-red)',
+          }}
+        >
+          {viable
+            ? totalRevenue > 0
+              ? `Product is viable. Revenue covers all costs with ${formatUSD(netMonthly)}/mo surplus.`
+              : 'Add revenue sources to evaluate viability.'
+            : `Product is not yet viable. Needs ${formatUSD(Math.abs(netMonthly))}/mo more revenue to break even.`
+          }
+        </div>
+      </div>
+
+      <p className="text-[11px]" style={{ color: 'var(--text-faint)' }}>
+        Hosting costs are estimated from the AWS Cost Analysis tool using the current usage profile. Advertising and revenue are monthly figures.
+      </p>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
 
 export default function SuperAdminToolsPage() {
   const { user, getToken, impersonate } = useAuth()
@@ -2013,6 +2321,7 @@ export default function SuperAdminToolsPage() {
                 : activeSection === 'snaptradeBudget' ? 'Monitor and manage SnapTrade API budget'
                 : activeSection === 'techStack' ? 'Platform architecture, services, and integration reference'
                 : activeSection === 'dataScripts' ? 'Run maintenance scripts against org data'
+                : activeSection === 'productViability' ? 'Advertising spend vs hosting costs vs revenue'
                 : 'AWS infrastructure cost analysis & projections'}
             </p>
           </div>
@@ -2052,6 +2361,7 @@ export default function SuperAdminToolsPage() {
                   { key: 'plaidBudget', name: 'Plaid Budget', desc: 'Monitor and manage Plaid API call budget', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /></svg> },
                   { key: 'snaptradeBudget', name: 'SnapTrade Budget', desc: 'Monitor and manage SnapTrade API budget for investments', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M2 12h5l3-9 4 18 3-9h5" /></svg> },
                   { key: 'dataScripts', name: 'Data Scripts', desc: 'Run maintenance scripts against org data (dedup, cleanup)', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" /></svg> },
+                  { key: 'productViability', name: 'Product Viability', desc: 'Advertising spend vs hosting costs — can the product sustain itself?', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 3v18h18" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg> },
                   { key: '_admin', name: 'Admin Panel', desc: 'Manage organizations, users, and connection status', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg> },
                 ].map(tool => (
                   <tr
@@ -2099,6 +2409,11 @@ export default function SuperAdminToolsPage() {
         {/* Data Scripts Panel */}
         {activeSection === 'dataScripts' && (
           <DataScriptsPanel getToken={getToken} />
+        )}
+
+        {/* Product Viability Panel */}
+        {activeSection === 'productViability' && (
+          <ProductViabilityPanel />
         )}
 
         {/* Cost Analysis Content */}

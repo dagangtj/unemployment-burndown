@@ -64,7 +64,7 @@ const DEFAULT_VIEW = {
     onetimePurchases: true,
     onetimeIncome:   true,
     monthlyIncome:   true,
-    advertisingRevenue: true,
+
     assets:          true,
     plaidAccounts:   true,
     transactions:    true,
@@ -318,7 +318,6 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
                 jobs={fd.jobs}
                 people={fd.people}
                 filterPersonId={fd.filterPersonId}
-                advertisingRevenue={fd.advertisingRevenue}
               />
             </ErrorBoundary>
             <ErrorBoundary level="section">
@@ -379,13 +378,12 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
                 homeImprovements={fd.homeImprovements}
                 onPropertiesChange={fd.onPropertiesChange}
                 onHomeImprovementsChange={fd.onHomeImprovementsChange}
-                advertisingRevenue={fd.advertisingRevenue}
                 healthInsurance={fd.healthInsurance}
                 onHealthInsuranceChange={fd.onHealthInsuranceChange}
                 severance={fd.severance}
                 onSeveranceChange={fd.onSeveranceChange}
                 baseRunwayMonths={fd.base.totalRunwayMonths}
-                onAdvertisingRevenueChange={fd.onAdvertisingRevenueChange}
+
                 snapshots={fd.snapshots}
                 historicalDate={fd.historicalDate}
                 historicalBurndown={fd.historicalBurndown}
