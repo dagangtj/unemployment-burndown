@@ -236,10 +236,13 @@ function BurndownChart({
   if (!dataPoints || dataPoints.length === 0) {
     return (
       <div
-        className="flex items-center justify-center text-sm"
+        className="flex flex-col items-center justify-center text-center px-4"
         style={{ height: 260, color: c.tick }}
       >
-        No burndown data to display yet.
+        <p className="text-sm font-medium mb-1">No burndown data to display yet</p>
+        <p className="text-xs" style={{ color: c.textSecondary }}>
+          Add your savings balance and expenses above to generate a burndown forecast.
+        </p>
       </div>
     )
   }

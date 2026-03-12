@@ -26,6 +26,7 @@ function renderWithRoutes({ user, requireAdmin, route = '/protected' } = {}) {
   )
 }
 
+
 describe('ProtectedRoute', () => {
   afterEach(() => vi.restoreAllMocks())
 
@@ -60,5 +61,6 @@ describe('ProtectedRoute', () => {
     renderWithRoutes({ user: null, requireAdmin: true })
     expect(screen.queryByText('secret content')).not.toBeInTheDocument()
     expect(screen.getByText('home page')).toBeInTheDocument()
+
   })
 })

@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from 'react'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 import usePersistedState from '../hooks/usePersistedState'
 import { useSearchParams } from 'react-router-dom'
 import { useStatementStorage } from '../hooks/useStatementStorage'
@@ -26,6 +27,7 @@ export default function CreditCardHubPage({
   selectedCardId = null, onSelectCard,
   statementIndex: externalIndex, onStatementsRefresh,
 }) {
+  useDocumentTitle('Credit Cards')
   const [searchParams] = useSearchParams()
   const initialCardId = searchParams.get('card')
   const [linkModalTxn, setLinkModalTxn] = useState(null)
