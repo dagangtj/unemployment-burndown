@@ -61,6 +61,19 @@ export async function regenerateJoinCode(orgId) {
   return newCode
 }
 
+export async function updateOrgName(orgId, name) {
+  await doc().send(new UpdateCommand({
+    TableName: TABLE,
+    Key: { orgId },
+    UpdateExpression: 'SET #n = :n, updatedAt = :u',
+    ExpressionAttributeNames: { '#n': 'name' },
+    ExpressionAttributeValues: {
+      ':n': name,
+      ':u': new Date().toISOString(),
+    },
+  }))
+}
+
 export async function listAllOrgs({ limit, exclusiveStartKey } = {}) {
   const params = { TableName: TABLE }
   if (limit) params.Limit = limit

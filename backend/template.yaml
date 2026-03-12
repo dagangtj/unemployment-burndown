@@ -400,6 +400,21 @@ Resources:
             Path: /api/org/regenerate-code
             Method: post
 
+  OrgUpdateNameFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/orgUpdateName.handler
+      CodeUri: .
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref OrganizationsTable
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /api/org
+            Method: patch
+
   # ---------- Invite Lambda Functions ----------
   InviteCreateFunction:
     Type: AWS::Serverless::Function
