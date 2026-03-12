@@ -340,10 +340,10 @@ export default function AccountCustomizeModal({
                       cursor: deleteLoading ? 'wait' : 'pointer',
                     }}
                   >
-                    {deleteLoading ? 'Deleting...' : 'Delete Account & Statements'}
+                    {deleteLoading ? 'Deleting...' : 'Delete Account & Transactions'}
                   </button>
                   <p className="text-[10px] text-center" style={{ color: 'var(--text-faint)' }}>
-                    Removes the account and all associated transaction statements
+                    Removes the account and all associated transactions
                   </p>
 
                   <button

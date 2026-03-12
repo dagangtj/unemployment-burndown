@@ -778,6 +778,22 @@ app.get('/api/org', orgMiddleware, (req, res) => {
   res.json(response)
 })
 
+// PATCH /api/org  (rename org — owner only)
+app.patch('/api/org', orgMiddleware, (req, res) => {
+  if (req.user.orgRole !== 'owner') {
+    return res.status(403).json({ error: 'Only the organization owner can rename the household' })
+  }
+  const org = orgs.get(req.user.orgId)
+  if (!org) return res.status(404).json({ error: 'Organization not found' })
+
+  const name = (req.body.name || '').trim()
+  if (!name) return res.status(400).json({ error: 'Organization name is required' })
+  if (name.length > 100) return res.status(400).json({ error: 'Organization name must be 100 characters or fewer' })
+
+  org.name = name
+  res.json({ name })
+})
+
 // DELETE /api/org/members/:userId
 app.delete('/api/org/members/:userId', orgMiddleware, (req, res) => {
   if (req.user.orgRole !== 'owner') {

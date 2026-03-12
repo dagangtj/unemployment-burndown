@@ -69,7 +69,7 @@ function lookupInstitution(plaidLinkedItems, plaidAccountId) {
   return null
 }
 
-export default function SavingsPanel({ accounts, onChange, people = [], filterPersonId = null, plaidLinkedItems = [], loading = false }) {
+export default function SavingsPanel({ accounts, onChange, people = [], filterPersonId = null, plaidLinkedItems = [], loading = false, monthlyEssentialExpenses = 0 }) {
   const { dragHandleProps, getItemProps, draggingId, overedId } = useDragReorder(accounts, onChange)
   const [expandedIds, setExpandedIds] = useState(new Set())
   const [pendingDeleteId, setPendingDeleteId] = useState(null)
@@ -108,6 +108,7 @@ export default function SavingsPanel({ accounts, onChange, people = [], filterPe
       assignedTo: null,
       description: '',
       balanceDate: new Date().toISOString().slice(0, 10),
+      isEmergencyFund: false,
     }])
   }
 
@@ -131,6 +132,21 @@ export default function SavingsPanel({ accounts, onChange, people = [], filterPe
         <span></span>
         <span></span>
       </div>
+
+      {/* Empty state */}
+      {accounts.length === 0 && (
+        <div
+          className="rounded-lg px-4 py-8 text-center"
+          style={{ background: 'var(--bg-input)', border: '1px solid var(--border-subtle)' }}
+        >
+          <p className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
+            No savings accounts added yet
+          </p>
+          <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+            Add your savings accounts to track your financial runway.
+          </p>
+        </div>
+      )}
 
       {/* Account rows */}
       <div className="space-y-2">
@@ -191,6 +207,17 @@ export default function SavingsPanel({ accounts, onChange, people = [], filterPe
                     }}
                     placeholder="e.g. Chase Checking"
                   />
+                  <button
+                    type="button"
+                    onClick={() => updateAccount(account.id, 'isEmergencyFund', !account.isEmergencyFund)}
+                    title={account.isEmergencyFund ? 'Remove from emergency fund' : 'Mark as emergency fund'}
+                    className="flex-shrink-0 p-0.5 transition-colors"
+                    style={{ color: account.isEmergencyFund ? 'var(--accent-amber, #f59e0b)' : 'var(--text-faint, #6b7280)' }}
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+                      <path fillRule="evenodd" d="M9.661 2.237a.531.531 0 0 1 .678 0 11.947 11.947 0 0 0 7.078 2.749.5.5 0 0 1 .479.425c.069.52.104 1.05.104 1.59 0 5.162-3.26 9.563-7.834 11.256a.48.48 0 0 1-.332 0C5.26 16.564 2 12.163 2 7c0-.54.035-1.07.104-1.59a.5.5 0 0 1 .48-.425 11.947 11.947 0 0 0 7.077-2.75Z" clipRule="evenodd" />
+                    </svg>
+                  </button>
                   {isPlaid && (
                     <span
                       className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full flex-shrink-0 whitespace-nowrap"
@@ -350,6 +377,78 @@ export default function SavingsPanel({ accounts, onChange, people = [], filterPe
         <span className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>Total Cash Available</span>
         <span className="text-2xl font-bold sensitive" style={{ color: 'var(--text-primary)' }}>{formatCurrency(total)}</span>
       </div>
+
+      {/* Emergency Fund Summary */}
+      {(() => {
+        const efAccounts = accounts.filter(a => a.isEmergencyFund && a.active !== false)
+        const efTotal = efAccounts.reduce((sum, a) => sum + (Number(a.amount) || 0), 0)
+        if (efAccounts.length === 0) return null
+        const monthsCovered = monthlyEssentialExpenses > 0
+          ? efTotal / monthlyEssentialExpenses
+          : null
+        const recommendedMonths = 6
+        const progressPct = monthsCovered !== null
+          ? Math.min(100, (monthsCovered / recommendedMonths) * 100)
+          : 0
+        const isHealthy = monthsCovered !== null && monthsCovered >= 3
+        const isCritical = monthsCovered !== null && monthsCovered < 1
+        const barColor = isCritical
+          ? 'var(--chart-red, #ef4444)'
+          : isHealthy
+            ? 'var(--accent-emerald, #10b981)'
+            : 'var(--accent-amber, #f59e0b)'
+        return (
+          <div
+            className="rounded-lg px-4 py-3 space-y-2"
+            style={{
+              background: 'color-mix(in srgb, var(--accent-amber, #f59e0b) 6%, var(--bg-input))',
+              border: '1px solid color-mix(in srgb, var(--accent-amber, #f59e0b) 20%, var(--border-subtle))',
+            }}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4" style={{ color: 'var(--accent-amber, #f59e0b)' }}>
+                  <path fillRule="evenodd" d="M9.661 2.237a.531.531 0 0 1 .678 0 11.947 11.947 0 0 0 7.078 2.749.5.5 0 0 1 .479.425c.069.52.104 1.05.104 1.59 0 5.162-3.26 9.563-7.834 11.256a.48.48 0 0 1-.332 0C5.26 16.564 2 12.163 2 7c0-.54.035-1.07.104-1.59a.5.5 0 0 1 .48-.425 11.947 11.947 0 0 0 7.077-2.75Z" clipRule="evenodd" />
+                </svg>
+                <span className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>Emergency Fund</span>
+              </div>
+              <span className="text-lg font-bold sensitive" style={{ color: 'var(--text-primary)' }}>{formatCurrency(efTotal)}</span>
+            </div>
+            {monthsCovered !== null && (
+              <>
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 h-2 rounded-full overflow-hidden" style={{ background: 'var(--bg-page)' }}>
+                    <div
+                      className="h-full rounded-full transition-all"
+                      style={{ width: `${progressPct}%`, background: barColor }}
+                    />
+                  </div>
+                  <span className="text-xs font-medium tabular-nums whitespace-nowrap" style={{ color: barColor }}>
+                    {monthsCovered.toFixed(1)} mo
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text-muted)' }}>
+                  <span>
+                    {monthsCovered >= 6
+                      ? 'Fully funded (6+ months of expenses)'
+                      : monthsCovered >= 3
+                        ? 'On track — aim for 6 months of expenses'
+                        : monthsCovered >= 1
+                          ? 'Below recommended 3-6 months of expenses'
+                          : 'Critical — less than 1 month of expenses covered'}
+                  </span>
+                  <span className="tabular-nums">{formatCurrency(monthlyEssentialExpenses)}/mo</span>
+                </div>
+              </>
+            )}
+            {monthsCovered === null && (
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                Add essential expenses to see months of coverage
+              </p>
+            )}
+          </div>
+        )
+      })()}
 
       {hasAnyPlaid && (
         <p className="text-xs" style={{ color: 'var(--text-faint, #6b7280)' }}>

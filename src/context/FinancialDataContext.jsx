@@ -411,6 +411,20 @@ export function FinancialDataProvider({ user, children }) {
     .filter(a => a.active !== false)
     .reduce((sum, a) => sum + (Number(a.amount) || 0), 0)
 
+  const emergencyFundTotal = savingsAccounts
+    .filter(a => a.active !== false && a.isEmergencyFund)
+    .reduce((sum, a) => sum + (Number(a.amount) || 0), 0)
+
+  const monthlyEssentialExpenses = expenses
+    .filter(e => e.essential)
+    .reduce((sum, e) => sum + (Number(e.monthlyAmount) || 0), 0)
+
+  const emergencyFundInfo = useMemo(() => ({
+    total: emergencyFundTotal,
+    monthsCovered: monthlyEssentialExpenses > 0 ? emergencyFundTotal / monthlyEssentialExpenses : null,
+    monthlyEssentialExpenses,
+  }), [emergencyFundTotal, monthlyEssentialExpenses])
+
   const assetProceeds = assets
     .filter(a => a.includedInWhatIf)
     .reduce((sum, a) => sum + (Number(a.estimatedValue) || 0), 0)
@@ -538,6 +552,7 @@ export function FinancialDataProvider({ user, children }) {
 
     // Derived values
     totalSavings, assetProceeds, derivedStartDate, effectiveStartDate,
+    emergencyFundTotal, emergencyFundInfo, monthlyEssentialExpenses,
     expensesWithSubs, allInvestments, expensesForBurndown, monthlyIncomeForBurndown,
     hasWhatIf,
 
