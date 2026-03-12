@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 import { User, Users, Mail, Building2, Shield, Key, Bell, BellOff, Trash2, AlertTriangle, Sun, Moon, Monitor, EyeOff, Briefcase, Palette, Camera, MapPin, Download, Table, FileText, Package, Database, CreditCard, TrendingUp, DollarSign } from 'lucide-react'
 import {
   exportBurndownCSV,
@@ -47,8 +48,6 @@ const NAV_ITEMS = [
   { id: 'data', label: 'Data', icon: Download, group: 'HOUSEHOLD' },
 ]
 
-// Flat list for scroll-spy logic
-const NAV_ITEMS = NAV_GROUPS.flatMap(g => g.items)
 
 export default function UserProfilePage({ user: userProp, updateProfile, jobs = [], onJobsChange, people = [], allTransactions = [], transactionOverrides = {}, properties = [], onPropertiesChange, exportData }) {
   useDocumentTitle('Settings')
