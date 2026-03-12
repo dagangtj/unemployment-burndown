@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 import { formatCurrency } from '../utils/formatters'
 import { computeGoalProgress } from '../utils/goalProgress'
 import GoalCard from '../components/goals/GoalCard'
@@ -17,6 +18,7 @@ const SUGGESTIONS = [
 ]
 
 export default function GoalsPage({ goals, onGoalsChange, savingsAccounts = [], investments = [], creditCards = [], people = [] }) {
+  useDocumentTitle('Goals')
   const [editingGoal, setEditingGoal] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [pendingDeleteId, setPendingDeleteId] = useState(null)

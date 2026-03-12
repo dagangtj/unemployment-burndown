@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import useDocumentTitle from '../../hooks/useDocumentTitle'
 import goragLogo from '../../assets/gorag-logo.svg'
 import { validateEmail, validatePassword } from '../../utils/validation'
 
 export default function LoginScreen({ onLogin, onRegister, onVerifyMfa, onCancelMfa, onDevLogin, onForgotPassword, mfaPending, error, returnTo }) {
+  useDocumentTitle('Login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPass, setShowPass] = useState(false)

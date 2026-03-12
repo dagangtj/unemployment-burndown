@@ -1,6 +1,7 @@
-import { useState, useMemo, useEffect, lazy, Suspense } from 'react'
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react'
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import ProtectedRoute from './components/auth/ProtectedRoute'
+
 import dayjs from 'dayjs'
 import { DEFAULTS } from './constants/defaults'
 import { useAuth } from './hooks/useAuth'
@@ -54,6 +55,8 @@ import BurndownPageSkeleton from './components/common/BurndownPageSkeleton'
 import { SkeletonStyles } from './components/common/Skeleton'
 import { FinancialDataProvider, useFinancialData } from './context/FinancialDataContext'
 
+const PUBLIC_PATHS = ['/privacy', '/reset-password', '/accept-invite']
+
 const DEFAULT_VIEW = {
   chartLines: { allExpenses: true, essentialsOnly: true, baseline: true },
   sections: {
@@ -76,6 +79,34 @@ const DEFAULT_VIEW = {
 export default function App() {
   const { authed, user, error: authError, loading, mfaPending, hasOrg, impersonating, login, verifyMfa, register, logout, cancelMfa, createOrg, joinOrg, updateProfile, devLogin, forgotPassword, stopImpersonating } = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
+
+  // Track the path the user was trying to reach before being sent to login.
+  // We store it in a ref so it survives across re-renders but doesn't cause them.
+  const returnToRef = useRef(null)
+  const prevAuthedRef = useRef(authed)
+
+  // Capture intended destination when not authenticated
+  if (!loading && !authed && !PUBLIC_PATHS.includes(location.pathname) && location.pathname !== '/') {
+    returnToRef.current = location.pathname + location.search
+  }
+
+  // After login succeeds (authed transitions false→true), redirect to saved path
+  useEffect(() => {
+    if (!prevAuthedRef.current && authed && returnToRef.current) {
+      const returnTo = returnToRef.current
+      returnToRef.current = null
+      navigate(returnTo, { replace: true })
+    }
+    prevAuthedRef.current = authed
+  }, [authed, navigate])
+
+  // Also capture return path from React Router state (set by ProtectedRoute)
+  useEffect(() => {
+    if (!authed && location.state?.from?.pathname) {
+      returnToRef.current = location.state.from.pathname + (location.state.from.search || '')
+    }
+  }, [authed, location.state])
 
   return (
     <Routes>
@@ -136,6 +167,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
   const [globalSelectedCardId, setGlobalSelectedCardId] = useState(null)
   const [globalSidebarCollapsed, setGlobalSidebarCollapsed] = useState(false)
   const [cmdkOpen, setCmdkOpen] = useState(false)
+  const { isOnline, wasOffline } = useOnlineStatus()
 
   // Cmd+K / Ctrl+K to open command palette
   useEffect(() => {
@@ -155,6 +187,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
   return (
     <>
     {impersonating && <ImpersonationBanner user={user} onStop={stopImpersonating} />}
+    <OfflineBanner isOnline={isOnline} wasOffline={wasOffline} />
     <ToastProvider>
     <NotificationsProvider
       burndown={fd.current}
@@ -592,6 +625,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
 
         <Route path="/admin" element={
           <ProtectedRoute user={user} requireAdmin>
+
             <SuperAdminPage />
           </ProtectedRoute>
         } />
@@ -600,6 +634,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
             <SuperAdminToolsPage />
           </ProtectedRoute>
         } />
+
 
 
         <Route path="*" element={<NotFoundPage />} />

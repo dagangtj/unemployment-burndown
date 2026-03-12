@@ -15,12 +15,14 @@ global.ResizeObserver = class ResizeObserver {
 describe('BurndownChart empty state', () => {
   it('renders empty state message when dataPoints is empty array', () => {
     render(<BurndownChart dataPoints={[]} />)
-    expect(screen.getByText('No burndown data to display yet.')).toBeTruthy()
+    expect(screen.getByText('No burndown data to display yet')).toBeTruthy()
+    expect(screen.getByText('Add your savings balance and expenses above to generate a burndown forecast.')).toBeTruthy()
   })
 
   it('renders empty state message when dataPoints is undefined', () => {
     render(<BurndownChart dataPoints={undefined} />)
-    expect(screen.getByText('No burndown data to display yet.')).toBeTruthy()
+    expect(screen.getByText('No burndown data to display yet')).toBeTruthy()
+    expect(screen.getByText('Add your savings balance and expenses above to generate a burndown forecast.')).toBeTruthy()
   })
 
   it('renders chart when dataPoints has data', () => {
@@ -29,7 +31,7 @@ describe('BurndownChart empty state', () => {
       { month: 1, balance: 48000, balanceEssentialOnly: 49000, netBurn: 2000, income: 0, dateLabel: 'Apr 2026', date: '2026-04-01' },
     ]
     render(<BurndownChart dataPoints={dataPoints} />)
-    expect(screen.queryByText('No burndown data to display yet.')).toBeNull()
+    expect(screen.queryByText('No burndown data to display yet')).toBeNull()
   })
 })
 
