@@ -1,3 +1,4 @@
+import useDocumentTitle from '../../hooks/useDocumentTitle'
 import SectionCard from '../layout/SectionCard'
 import EnhancedJobScenariosForm from './EnhancedJobScenariosForm'
 import WaterfallChart from '../chart/WaterfallChart'
@@ -18,6 +19,7 @@ export default function JobScenariosPage({
   monthlyInvestments,
   currentNetBurn,
 }) {
+  useDocumentTitle('Job Scenarios')
   const baselineResult = jobScenarioResults?.['__baseline__']
 
   return (
