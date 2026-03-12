@@ -17,11 +17,9 @@ class ErrorBoundary extends Component {
 
   componentDidCatch(error, errorInfo) {
     this.setState({ errorInfo })
-    
-    // Log to console in development
-    if (import.meta.env.DEV) {
-      console.error('ErrorBoundary caught an error:', error, errorInfo)
-    }
+
+    // Always log to console so errors are visible in DevTools
+    console.error('ErrorBoundary caught an error:', error, errorInfo)
     
     // Call optional onError callback
     if (this.props.onError) {
@@ -156,12 +154,12 @@ function PageErrorFallback({ error, errorInfo, onRetry, onReload, onGoHome }) {
             We're sorry, but something unexpected happened. Don't worry — your data is safe.
           </p>
 
-          {isDev && error && (
+          {error && (
             <div className="w-full mb-6 p-4 bg-gray-100 dark:bg-gray-900 rounded-lg text-left overflow-auto">
               <p className="text-sm font-mono text-red-600 dark:text-red-400 break-all">
                 {error.toString()}
               </p>
-              {errorInfo?.componentStack && (
+              {isDev && errorInfo?.componentStack && (
                 <pre className="mt-2 text-xs text-gray-500 dark:text-gray-500 overflow-x-auto">
                   {errorInfo.componentStack}
                 </pre>
