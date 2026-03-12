@@ -40,7 +40,6 @@ const SuperAdminPage = lazy(() => import('./pages/SuperAdminPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 import ImpersonationBanner from './components/admin/ImpersonationBanner'
 import OfflineBanner from './components/layout/OfflineBanner'
-import { useOnlineStatus } from './hooks/useOnlineStatus'
 import OrgSettings from './components/org/OrgSettings'
 import ProfileMenu from './components/profile/ProfileMenu'
 import { NotificationsProvider } from './context/NotificationsContext'
@@ -207,6 +206,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
     <NotificationPanel />
     <ToastContainer />
     <SkeletonStyles />
+    <OfflineBanner />
     <div className="min-h-screen theme-page" style={{ color: 'var(--text-primary)' }}>
       <a
         href="#main-content"

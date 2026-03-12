@@ -1,31 +1,22 @@
-import { WifiOff, Wifi } from 'lucide-react'
+import { WifiOff } from 'lucide-react'
+import { useOnlineStatus } from '../../hooks/useOnlineStatus'
 
-export default function OfflineBanner({ isOnline, wasOffline }) {
-  if (isOnline && !wasOffline) return null
+export default function OfflineBanner() {
+  const isOnline = useOnlineStatus()
 
-  const isReconnected = isOnline && wasOffline
+  if (isOnline) return null
 
   return (
     <div
-      className="sticky top-0 z-[60] flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium transition-colors duration-300"
-      style={{
-        backgroundColor: isReconnected ? 'var(--accent-emerald)' : 'var(--accent-amber)',
-        color: isReconnected ? '#064e3b' : '#78350f',
-      }}
+      className="sticky top-0 z-[60] flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium"
       role="alert"
-      aria-live="assertive"
+      style={{
+        backgroundColor: 'var(--accent-red)',
+        color: '#fff',
+      }}
     >
-      {isReconnected ? (
-        <>
-          <Wifi size={16} />
-          <span>Back online — your changes will sync automatically</span>
-        </>
-      ) : (
-        <>
-          <WifiOff size={16} />
-          <span>You're offline — changes won't be saved until you reconnect</span>
-        </>
-      )}
+      <WifiOff className="w-4 h-4" />
+      <span>You are offline. Changes won't sync until your connection is restored.</span>
     </div>
   )
 }

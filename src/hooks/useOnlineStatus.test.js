@@ -2,67 +2,44 @@ import { renderHook, act } from '@testing-library/react'
 import { useOnlineStatus } from './useOnlineStatus'
 
 describe('useOnlineStatus', () => {
-  let originalOnLine
-
-  beforeEach(() => {
-    originalOnLine = navigator.onLine
-    vi.useFakeTimers()
-  })
+  const originalOnLine = navigator.onLine
 
   afterEach(() => {
     Object.defineProperty(navigator, 'onLine', { value: originalOnLine, configurable: true })
-    vi.useRealTimers()
   })
 
-  it('returns online by default when browser is online', () => {
+  it('returns true when browser is online', () => {
     Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
     const { result } = renderHook(() => useOnlineStatus())
-    expect(result.current.isOnline).toBe(true)
-    expect(result.current.wasOffline).toBe(false)
+    expect(result.current).toBe(true)
   })
 
-  it('detects offline event', () => {
+  it('returns false when browser is offline', () => {
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true })
+    const { result } = renderHook(() => useOnlineStatus())
+    expect(result.current).toBe(false)
+  })
+
+  it('updates to false when offline event fires', () => {
+    Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
     const { result } = renderHook(() => useOnlineStatus())
 
     act(() => {
       window.dispatchEvent(new Event('offline'))
     })
 
-    expect(result.current.isOnline).toBe(false)
-    expect(result.current.wasOffline).toBe(false)
+    expect(result.current).toBe(false)
   })
 
-  it('sets wasOffline when coming back online', () => {
+  it('updates to true when online event fires', () => {
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true })
     const { result } = renderHook(() => useOnlineStatus())
 
-    act(() => {
-      window.dispatchEvent(new Event('offline'))
-    })
     act(() => {
       window.dispatchEvent(new Event('online'))
     })
 
-    expect(result.current.isOnline).toBe(true)
-    expect(result.current.wasOffline).toBe(true)
-  })
-
-  it('clears wasOffline after 4 seconds', () => {
-    const { result } = renderHook(() => useOnlineStatus())
-
-    act(() => {
-      window.dispatchEvent(new Event('offline'))
-    })
-    act(() => {
-      window.dispatchEvent(new Event('online'))
-    })
-
-    expect(result.current.wasOffline).toBe(true)
-
-    act(() => {
-      vi.advanceTimersByTime(4000)
-    })
-
-    expect(result.current.wasOffline).toBe(false)
+    expect(result.current).toBe(true)
   })
 
   it('cleans up event listeners on unmount', () => {
