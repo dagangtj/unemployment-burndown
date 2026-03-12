@@ -238,10 +238,15 @@ export default function AccountsSidebar({
 
   // Handle deleting a single account via API
   const handleDeleteAccount = useCallback(async ({ accountId, accountType, deleteStatements }) => {
-    await apiFetch('/api/accounts/delete', {
-      method: 'POST',
-      body: JSON.stringify({ accountId, accountType, deleteStatements }),
-    })
+    try {
+      await apiFetch('/api/accounts/delete', {
+        method: 'POST',
+        body: JSON.stringify({ accountId, accountType, deleteStatements }),
+      })
+    } catch (e) {
+      // Account doesn't exist server-side — still clean up local state
+      if (!e.message?.includes('404') && !e.message?.toLowerCase().includes('not found')) throw e
+    }
 
     if (accountType === 'savings') {
       if (onSavingsChange) onSavingsChange(prev => prev.filter(a => String(a.id) !== String(accountId)))
