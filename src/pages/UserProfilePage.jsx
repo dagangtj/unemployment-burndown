@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import useDocumentTitle from '../hooks/useDocumentTitle'
-import { User, Mail, Building2, Shield, Key, Bell, BellOff, Trash2, AlertTriangle, Sun, Moon, Monitor, EyeOff, Briefcase, Palette, Camera, MapPin, Download, Table, FileText, Package, Database, CreditCard, TrendingUp, DollarSign, Lock } from 'lucide-react'
+import { User, Users, Mail, Building2, Shield, Key, Bell, BellOff, Trash2, AlertTriangle, Sun, Moon, Monitor, EyeOff, Briefcase, Palette, Camera, MapPin, Download, Table, FileText, Package, Database, CreditCard, TrendingUp, DollarSign } from 'lucide-react'
 import {
   exportBurndownCSV,
   exportExpensesCSV,
@@ -37,24 +36,15 @@ const SNOOZE_OPTIONS = [
   { label: '1 week', ms: 7 * 24 * 60 * 60 * 1000 },
 ]
 
-const NAV_GROUPS = [
-  {
-    label: 'Account',
-    items: [
-      { id: 'profile', label: 'Profile', icon: User },
-      { id: 'account', label: 'Security', icon: Key },
-      { id: 'appearance', label: 'Appearance', icon: Palette },
-      { id: 'notifications', label: 'Notifications', icon: Bell },
-    ],
-  },
-  {
-    label: 'Household',
-    items: [
-      { id: 'properties', label: 'Properties', icon: MapPin },
-      { id: 'jobs', label: 'Job History', icon: Briefcase },
-      { id: 'data', label: 'Data', icon: Download },
-    ],
-  },
+const NAV_ITEMS = [
+  { id: 'profile', label: 'Profile', icon: User, group: 'ACCOUNT' },
+  { id: 'account', label: 'Security', icon: Shield, group: 'ACCOUNT' },
+  { id: 'appearance', label: 'Appearance', icon: Palette, group: 'ACCOUNT' },
+  { id: 'notifications', label: 'Notifications', icon: Bell, group: 'ACCOUNT' },
+  { id: 'properties', label: 'Properties', icon: MapPin, group: 'HOUSEHOLD' },
+  { id: 'jobs', label: 'Job History', icon: Briefcase, group: 'HOUSEHOLD' },
+  { id: 'people', label: 'People', icon: Users, group: 'HOUSEHOLD' },
+  { id: 'data', label: 'Data', icon: Download, group: 'HOUSEHOLD' },
 ]
 
 // Flat list for scroll-spy logic
@@ -97,7 +87,7 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
     function handleScroll() {
       if (isScrollingProgrammatically.current) return
       const ids = NAV_ITEMS
-        .filter(item => (item.id !== 'jobs' || onJobsChange) && (item.id !== 'properties' || onPropertiesChange))
+        .filter(item => (item.id !== 'jobs' || onJobsChange) && (item.id !== 'properties' || onPropertiesChange) && (item.id !== 'people' || user?.orgId))
         .map(item => item.id)
       let active = ids[0]
       for (const id of ids) {
@@ -113,7 +103,7 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
       window.removeEventListener('scroll', handleScroll)
       clearTimeout(scrollTimeoutRef.current)
     }
-  }, [onJobsChange, onPropertiesChange])
+  }, [onJobsChange, onPropertiesChange, user?.orgId])
 
   useEffect(() => {
     if (!user?.orgId) return
@@ -206,56 +196,46 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
           {/* Sidebar nav */}
           <nav className="lg:w-56 flex-shrink-0">
             <div className="lg:sticky lg:top-16">
-              <div className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-x-visible pb-2 lg:pb-0">
-                {NAV_GROUPS.map((group, gi) => {
-                  const visibleItems = group.items.filter(item =>
-                    (item.id !== 'jobs' || onJobsChange) && (item.id !== 'properties' || onPropertiesChange)
-                  )
-                  if (visibleItems.length === 0) return null
-                  return (
-                    <div key={group.label}>
-                      {gi > 0 && (
-                        <div className="hidden lg:block my-2" style={{ borderTop: '1px solid var(--border-subtle, #e5e7eb)' }} />
-                      )}
-                      <div
-                        className="hidden lg:block px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider"
-                        style={{ color: 'var(--text-muted)' }}
-                      >
-                        {group.label}
-                      </div>
-                      <ul className="flex lg:flex-col gap-0.5">
-                        {visibleItems.map(item => {
-                          const Icon = item.icon
-                          const isActive = activeSection === item.id
-                          return (
-                            <li key={item.id}>
-                              <button
-                                onClick={() => {
-                                  setActiveSection(item.id)
-                                  isScrollingProgrammatically.current = true
-                                  document.getElementById(`section-${item.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                                  clearTimeout(scrollTimeoutRef.current)
-                                  scrollTimeoutRef.current = setTimeout(() => {
-                                    isScrollingProgrammatically.current = false
-                                  }, 1000)
-                                }}
-                                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap"
-                                style={isActive
-                                  ? { background: 'var(--bg-card)', color: 'var(--text-primary)', boxShadow: '0 1px 2px 0 rgba(0,0,0,0.05)', borderLeft: '2px solid var(--accent-blue, #3b82f6)' }
-                                  : { color: 'var(--text-muted)', borderLeft: '2px solid transparent' }
-                                }
-                              >
-                                <Icon className="w-4 h-4 flex-shrink-0" />
-                                {item.label}
-                              </button>
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    </div>
-                  )
-                })}
-              </div>
+              <ul className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-x-visible pb-2 lg:pb-0">
+                {(() => {
+                  const filtered = NAV_ITEMS.filter(item => (item.id !== 'jobs' || onJobsChange) && (item.id !== 'properties' || onPropertiesChange) && (item.id !== 'people' || user?.orgId))
+                  let lastGroup = null
+                  return filtered.map(item => {
+                    const Icon = item.icon
+                    const isActive = activeSection === item.id
+                    const showGroupLabel = item.group !== lastGroup
+                    lastGroup = item.group
+                    return (
+                      <li key={item.id}>
+                        {showGroupLabel && (
+                          <div className="hidden lg:block text-[10px] font-semibold uppercase tracking-wider px-3 pt-4 pb-1" style={{ color: 'var(--text-muted)' }}>
+                            {item.group}
+                          </div>
+                        )}
+                        <button
+                          onClick={() => {
+                            setActiveSection(item.id)
+                            isScrollingProgrammatically.current = true
+                            document.getElementById(`section-${item.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                            clearTimeout(scrollTimeoutRef.current)
+                            scrollTimeoutRef.current = setTimeout(() => {
+                              isScrollingProgrammatically.current = false
+                            }, 1000)
+                          }}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap"
+                          style={isActive
+                            ? { background: 'var(--bg-card)', color: 'var(--text-primary)', boxShadow: '0 1px 2px 0 rgba(0,0,0,0.05)', borderLeft: '2px solid var(--accent-blue, #3b82f6)' }
+                            : { color: 'var(--text-muted)', borderLeft: '2px solid transparent' }
+                          }
+                        >
+                          <Icon className="w-4 h-4 flex-shrink-0" />
+                          {item.label}
+                        </button>
+                      </li>
+                    )
+                  })
+                })()}
+              </ul>
             </div>
           </nav>
 
@@ -718,6 +698,69 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
                   allTransactions={allTransactions}
                   transactionOverrides={transactionOverrides}
                 />
+              </section>
+            )}
+
+            {/* ── People ── */}
+            {user?.orgId && (
+              <section id="section-people">
+                <h2 className="text-xl font-semibold pt-2 pb-2 mb-6" style={{ color: 'var(--text-primary)', borderBottom: '1px solid var(--border-subtle, #d1d5db)' }}>
+                  People {org?.members?.length ? `(${org.members.length})` : ''}
+                </h2>
+                {!org ? (
+                  <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Loading members...</p>
+                ) : (
+                  <div className="space-y-2">
+                    {(org.members || []).map(m => {
+                      const initials = m.firstName ? m.firstName[0].toUpperCase() : (m.email || m.userId).charAt(0).toUpperCase()
+                      const color = PROFILE_COLORS[m.profileColor] || PROFILE_COLORS.blue
+                      const displayName = [m.firstName, m.lastName].filter(Boolean).join(' ') || m.email || m.userId
+                      return (
+                        <div
+                          key={m.userId}
+                          className="flex items-center gap-3 px-4 py-3 rounded-xl border"
+                          style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}
+                        >
+                          <div
+                            className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 overflow-hidden"
+                            style={{ border: `2px solid ${color}`, background: color + '22' }}
+                          >
+                            {m.avatarDataUrl ? (
+                              <img src={m.avatarDataUrl} alt="" className="w-full h-full object-cover rounded-full" />
+                            ) : (
+                              <span style={{ color }}>{initials}</span>
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+                              {displayName}
+                              {m.userId === user?.userId && (
+                                <span className="text-xs ml-1.5" style={{ color: 'var(--text-muted)' }}>(you)</span>
+                              )}
+                            </div>
+                            {(m.firstName || m.lastName) && m.email && (
+                              <div className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>{m.email}</div>
+                            )}
+                          </div>
+                          <span
+                            className="text-[10px] uppercase tracking-wide font-semibold px-2 py-0.5 rounded-full"
+                            style={{
+                              background: m.role === 'owner' ? 'rgba(59,130,246,0.1)' : 'rgba(139,92,246,0.1)',
+                              color: m.role === 'owner' ? 'var(--accent-blue)' : 'var(--accent-purple, #8b5cf6)',
+                            }}
+                          >
+                            {m.role}
+                          </span>
+                        </div>
+                      )
+                    })}
+                    {org.members?.length === 0 && (
+                      <p className="text-sm py-4 text-center" style={{ color: 'var(--text-muted)' }}>
+                        No members yet. Invite people from the Household Settings.
+                      </p>
+                    )}
+                  </div>
+                )}
               </section>
             )}
 
