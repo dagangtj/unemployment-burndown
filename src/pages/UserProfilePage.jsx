@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 import { User, Users, Mail, Building2, Shield, Key, Bell, BellOff, Trash2, AlertTriangle, Sun, Moon, Monitor, EyeOff, Briefcase, Palette, Camera, MapPin, Download, Table, FileText, Package, Database, CreditCard, TrendingUp, DollarSign } from 'lucide-react'
 import {
   exportBurndownCSV,
