@@ -297,6 +297,7 @@ export default function FinancialSidebar({
   monthlyBenefits = 0,
   monthlyInvestments = 0,
   currentNetBurn = 0,
+  effectiveMonthlyBurn,
   totalRunwayMonths = null,
   // raw data for breakdowns
   savingsAccounts = [],
@@ -357,7 +358,7 @@ export default function FinancialSidebar({
   // Filtered net burn
   const fTotalExpenses = totalExpensesOnly + totalSubsCost + totalCCPayments + fMonthlyInvestments + totalAdCosts
   const fTotalIncome = fMonthlyBenefits + totalMonthlyIncome + totalAdRevenue
-  const fNetBurn = pf ? (fTotalExpenses - fTotalIncome) : currentNetBurn
+  const fNetBurn = pf ? (fTotalExpenses - fTotalIncome) : (effectiveMonthlyBurn ?? currentNetBurn)
 
   // Use unfiltered values when no filter is active
   const displaySavings = pf ? fTotalSavings : totalSavings
