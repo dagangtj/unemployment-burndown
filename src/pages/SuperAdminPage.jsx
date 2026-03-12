@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Building2, Users, Eye, ChevronDown, ChevronRight, Search, Shield, Activity } from 'lucide-react'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 import { useAuth } from '../hooks/useAuth'
 
 import { API_BASE } from '../utils/apiClient'
 
 export default function SuperAdminPage() {
+  useDocumentTitle('Admin')
   const { getToken, impersonate } = useAuth()
   const [activeTab, setActiveTab] = useState('orgs')
   const [statusData, setStatusData] = useState(null)
