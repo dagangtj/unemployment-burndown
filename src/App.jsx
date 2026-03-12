@@ -199,6 +199,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
       onPreferencesChange={fd.setNotificationPreferences}
       initialBalance={fd.totalSavings}
       budgetVariance={fd.budgetVarianceData}
+      emergencyFundInfo={fd.emergencyFundInfo}
     >
     <CommentsProvider
       comments={fd.comments}
@@ -432,6 +433,7 @@ function AuthenticatedApp({ logout, user, updateProfile, impersonating, stopImpe
                 severance={fd.severance}
                 onSeveranceChange={fd.onSeveranceChange}
                 baseRunwayMonths={fd.base.totalRunwayMonths}
+                monthlyEssentialExpenses={fd.monthlyEssentialExpenses}
                 onAdvertisingRevenueChange={fd.onAdvertisingRevenueChange}
                 snapshots={fd.snapshots}
                 historicalDate={fd.historicalDate}
