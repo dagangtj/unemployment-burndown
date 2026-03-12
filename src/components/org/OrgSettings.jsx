@@ -237,7 +237,7 @@ export default function OrgSettings({ user, onClose }) {
                   </div>
                   <div className="flex items-center gap-2">
                     <code
-                      className="text-lg font-mono tracking-[0.3em] px-3 py-1.5 rounded-lg border"
+                      className="text-xs font-mono tracking-wider px-3 py-1.5 rounded-lg border select-all"
                       style={{ background: 'var(--bg-input)', borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
                     >
                       {org.joinCode}

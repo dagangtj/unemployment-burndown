@@ -162,7 +162,7 @@ function superAdminMiddleware(req, res, next) {
 }
 
 function generateOrgId() { return `org_${crypto.randomBytes(8).toString('hex')}` }
-function generateJoinCode() { return crypto.randomBytes(4).toString('hex').toUpperCase() }
+function generateJoinCode() { return crypto.randomBytes(16).toString('hex').toUpperCase() }
 
 // ── S3 / local-file helpers (org-scoped) ──
 

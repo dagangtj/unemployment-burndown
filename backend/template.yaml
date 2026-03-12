@@ -394,6 +394,8 @@ Resources:
             TableName: !Ref OrgMembersTable
         - S3CrudPolicy:
             BucketName: !Ref S3Bucket
+        - DynamoDBCrudPolicy:
+            TableName: !Ref RateLimitTable
       Events:
         Api:
           Type: Api

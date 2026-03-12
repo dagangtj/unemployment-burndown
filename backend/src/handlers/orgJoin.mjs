@@ -3,8 +3,9 @@ import { getUser, updateUserOrg } from '../lib/users.mjs'
 import { getOrgByJoinCode } from '../lib/orgs.mjs'
 import { addMember, getMember } from '../lib/orgMembers.mjs'
 import { readDataJson, writeDataJson } from '../lib/s3.mjs'
-import { ok, err } from '../lib/response.mjs'
+import { ok, err, rateLimited } from '../lib/response.mjs'
 import { createRequestLogger, createAuditLogger } from '../lib/logger.mjs'
+import { checkRateLimit, getClientIp } from '../lib/rateLimit.mjs'
 
 /**
  * POST /api/org/join
@@ -16,6 +17,11 @@ import { createRequestLogger, createAuditLogger } from '../lib/logger.mjs'
  */
 export async function handler(event) {
   try {
+    // Rate limit: 5 join attempts per minute per IP
+    const ip = getClientIp(event)
+    const rl = await checkRateLimit({ scope: 'org-join', key: ip, maxRequests: 5, windowMs: 60_000, event })
+    if (!rl.allowed) return rateLimited(rl.retryAfter)
+
     const { user: tokenUser, error: authErr } = requireAuth(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
