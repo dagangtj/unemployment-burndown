@@ -36,15 +36,28 @@ const SNOOZE_OPTIONS = [
   { label: '1 week', ms: 7 * 24 * 60 * 60 * 1000 },
 ]
 
-const NAV_ITEMS = [
-  { id: 'profile', label: 'Profile', icon: User },
-  { id: 'account', label: 'Account', icon: Key },
-  { id: 'appearance', label: 'Appearance', icon: Palette },
-  { id: 'notifications', label: 'Notifications', icon: Bell },
-  { id: 'properties', label: 'Properties', icon: MapPin },
-  { id: 'jobs', label: 'Job History', icon: Briefcase },
-  { id: 'data', label: 'Data', icon: Download },
+const NAV_GROUPS = [
+  {
+    label: 'Account',
+    items: [
+      { id: 'profile', label: 'Profile', icon: User },
+      { id: 'account', label: 'Security', icon: Key },
+      { id: 'appearance', label: 'Appearance', icon: Palette },
+      { id: 'notifications', label: 'Notifications', icon: Bell },
+    ],
+  },
+  {
+    label: 'Household',
+    items: [
+      { id: 'properties', label: 'Properties', icon: MapPin },
+      { id: 'jobs', label: 'Job History', icon: Briefcase },
+      { id: 'data', label: 'Data', icon: Download },
+    ],
+  },
 ]
+
+// Flat list for scroll-spy logic
+const NAV_ITEMS = NAV_GROUPS.flatMap(g => g.items)
 
 export default function UserProfilePage({ user: userProp, updateProfile, jobs = [], onJobsChange, people = [], allTransactions = [], transactionOverrides = {}, properties = [], onPropertiesChange, exportData }) {
   const { user: authUser, logout, deleteAccount, forgotPassword } = useAuth()
@@ -160,35 +173,56 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
           {/* Sidebar nav */}
           <nav className="lg:w-56 flex-shrink-0">
             <div className="lg:sticky lg:top-16">
-              <ul className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-x-visible pb-2 lg:pb-0">
-                {NAV_ITEMS.filter(item => (item.id !== 'jobs' || onJobsChange) && (item.id !== 'properties' || onPropertiesChange)).map(item => {
-                  const Icon = item.icon
-                  const isActive = activeSection === item.id
+              <div className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-x-visible pb-2 lg:pb-0">
+                {NAV_GROUPS.map((group, gi) => {
+                  const visibleItems = group.items.filter(item =>
+                    (item.id !== 'jobs' || onJobsChange) && (item.id !== 'properties' || onPropertiesChange)
+                  )
+                  if (visibleItems.length === 0) return null
                   return (
-                    <li key={item.id}>
-                      <button
-                        onClick={() => {
-                          setActiveSection(item.id)
-                          isScrollingProgrammatically.current = true
-                          document.getElementById(`section-${item.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                          clearTimeout(scrollTimeoutRef.current)
-                          scrollTimeoutRef.current = setTimeout(() => {
-                            isScrollingProgrammatically.current = false
-                          }, 1000)
-                        }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap"
-                        style={isActive
-                          ? { background: 'var(--bg-card)', color: 'var(--text-primary)', boxShadow: '0 1px 2px 0 rgba(0,0,0,0.05)', borderLeft: '2px solid var(--accent-blue, #3b82f6)' }
-                          : { color: 'var(--text-muted)', borderLeft: '2px solid transparent' }
-                        }
+                    <div key={group.label}>
+                      {gi > 0 && (
+                        <div className="hidden lg:block my-2" style={{ borderTop: '1px solid var(--border-subtle, #e5e7eb)' }} />
+                      )}
+                      <div
+                        className="hidden lg:block px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider"
+                        style={{ color: 'var(--text-muted)' }}
                       >
-                        <Icon className="w-4 h-4 flex-shrink-0" />
-                        {item.label}
-                      </button>
-                    </li>
+                        {group.label}
+                      </div>
+                      <ul className="flex lg:flex-col gap-0.5">
+                        {visibleItems.map(item => {
+                          const Icon = item.icon
+                          const isActive = activeSection === item.id
+                          return (
+                            <li key={item.id}>
+                              <button
+                                onClick={() => {
+                                  setActiveSection(item.id)
+                                  isScrollingProgrammatically.current = true
+                                  document.getElementById(`section-${item.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                                  clearTimeout(scrollTimeoutRef.current)
+                                  scrollTimeoutRef.current = setTimeout(() => {
+                                    isScrollingProgrammatically.current = false
+                                  }, 1000)
+                                }}
+                                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap"
+                                style={isActive
+                                  ? { background: 'var(--bg-card)', color: 'var(--text-primary)', boxShadow: '0 1px 2px 0 rgba(0,0,0,0.05)', borderLeft: '2px solid var(--accent-blue, #3b82f6)' }
+                                  : { color: 'var(--text-muted)', borderLeft: '2px solid transparent' }
+                                }
+                              >
+                                <Icon className="w-4 h-4 flex-shrink-0" />
+                                {item.label}
+                              </button>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </div>
                   )
                 })}
-              </ul>
+              </div>
             </div>
           </nav>
 
@@ -376,10 +410,10 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
               </div>
             </section>
 
-            {/* ── Account (Security) ── */}
+            {/* ── Security ── */}
             <section id="section-account">
               <h2 className="text-xl font-semibold pt-2 pb-2 mb-6" style={{ color: 'var(--text-primary)', borderBottom: '1px solid var(--border-subtle, #d1d5db)' }}>
-                Account
+                Security
               </h2>
 
               <div className="space-y-4">
@@ -582,6 +616,15 @@ export default function UserProfilePage({ user: userProp, updateProfile, jobs = 
                 )}
               </div>
             </section>
+
+            {/* ── Household section divider ── */}
+            {(onPropertiesChange || onJobsChange || exportData) && (
+              <div className="flex items-center gap-3 pt-4">
+                <div className="flex-1 h-px" style={{ background: 'var(--border-subtle, #e5e7eb)' }} />
+                <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Household</span>
+                <div className="flex-1 h-px" style={{ background: 'var(--border-subtle, #e5e7eb)' }} />
+              </div>
+            )}
 
             {/* ── Properties ── */}
             {onPropertiesChange && (
