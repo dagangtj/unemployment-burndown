@@ -5,6 +5,9 @@ import { ok, err, rateLimited } from '../lib/response.mjs'
 import { createRequestLogger, createAuditLogger } from '../lib/logger.mjs'
 import { checkRateLimit, getClientIp } from '../lib/rateLimit.mjs'
 
+// Harden TOTP validation: only accept codes within current 30-second window
+authenticator.options = { window: 0 }
+
 /**
  * POST /api/auth/verify-mfa
  * Headers: Authorization: Bearer <tempToken>
@@ -18,10 +21,14 @@ export async function handler(event) {
     const { user: tokenUser, error: authErr } = requireAuth(event)
     if (authErr) return err(authErr.statusCode, authErr.message)
 
-    // Rate limit: 10 MFA verify attempts per minute per IP
+    // Rate limit: 5 MFA verify attempts per 15 minutes per IP (hardened from 10/min)
     const ip = getClientIp(event)
-    const rl = await checkRateLimit({ scope: 'verify-mfa', key: ip, maxRequests: 10, windowMs: 60_000, event })
+    const rl = await checkRateLimit({ scope: 'verify-mfa', key: ip, maxRequests: 5, windowMs: 900_000, event })
     if (!rl.allowed) return rateLimited(rl.retryAfter)
+
+    // Additional rate limit: 5 attempts per 15 minutes per user (prevents targeted attacks)
+    const userRl = await checkRateLimit({ scope: 'verify-mfa-user', key: tokenUser.sub, maxRequests: 5, windowMs: 900_000, event })
+    if (!userRl.allowed) return rateLimited(userRl.retryAfter)
 
     const body = JSON.parse(event.body || '{}')
     const { code } = body
