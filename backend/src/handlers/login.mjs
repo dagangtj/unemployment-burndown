@@ -19,9 +19,10 @@ const LOCKOUT_DURATION_MS = 15 * 60 * 1000 // 15 minutes
  */
 export async function handler(event) {
   try {
-    // Rate limit: 20 login attempts per minute per IP (per-user lockout handles individual accounts)
+    // Rate limit: 5 login attempts per minute per IP (hardened from 20/min)
+    // Combined with per-user lockout (5 attempts/15min), provides defense-in-depth
     const ip = getClientIp(event)
-    const rl = await checkRateLimit({ scope: 'login', key: ip, maxRequests: 20, windowMs: 60_000, event })
+    const rl = await checkRateLimit({ scope: 'login', key: ip, maxRequests: 5, windowMs: 60_000, event })
     if (!rl.allowed) return rateLimited(rl.retryAfter)
 
     const body = JSON.parse(event.body || '{}')
